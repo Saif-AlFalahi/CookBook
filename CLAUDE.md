@@ -1,0 +1,31 @@
+# Little by Little (recipe notebook) — notes for Claude sessions
+
+Single-user recipe/pantry/cooking app, used mainly on an iPhone in Safari. Phone-first, must work offline.
+
+## Layout
+- `index.html` — the whole app (one file, no build step). Data = JS object `db = {schema:1, recipes, products, cooking, completedBatches, tombstones}`; `localStorage` is what the UI reads. Seed data is JSON in `<script id="seed">`.
+- `assets/`, `tierlist/`, `sw.js` (offline shell) — static files.
+- `server/` — sync backend (stdlib Python + SQLite). `app.py` API, `ctl.py` admin (token/backup/restore/rollback/import), `remote.py` edit live data over the API, `setup.sh` + `deploy/` VPS setup, `tests/`. See `server/README.md`.
+
+## How it ships (important)
+- Live site: https://89-117-49-67.sslip.io (VPS, nginx + systemd). **Pushing to `main` deploys automatically within ~1 minute** (`lbl-deploy.timer` does a fetch + hard reset). There is no staging: test before merging.
+- Changing only `server/deploy/lbl-deploy.sh` or the units needs a manual re-run of `server/setup.sh` on the VPS (root-owned copies).
+- The live database is on the VPS (`/var/lib/littlebylittle/notebook.db`), NOT in git. Never commit backups, tokens or recipe exports.
+
+## Changing the app (index.html)
+- Keep every existing feature, the look, iPhone rules (inputs >= 16px, tap targets >= 44px, no `alert()`/`confirm()`; use the in-page dialogs and `toast`).
+- Sync hooks: `persist()` calls `syncTrack()` (stamps `updatedAt`, records deletions as tombstones) and `syncSchedule()`. Any new code that changes `db` must go through `persist()`. Records are merged per id (cooking items by `recipeId`), newest `updatedAt` wins.
+- Run: `python server/tests/test_api.py` (API) and `CHROME=<chrome path if needed> python server/tests/e2e.py` (two browser contexts; needs `pip install playwright`). Both use temp DBs.
+
+## Changing live data from a session (recipes, products, cooking)
+Needs env vars `LBL_URL=https://89-117-49-67.sslip.io` and `LBL_TOKEN` (set as a secret in the session environment; never print or commit it).
+```
+python server/remote.py get > nb.json     # {db, version, updatedAt}
+# edit db.recipes / db.products / db.cooking in nb.json (keep ids; recipes need servings > 0, a valid category,
+# and ingredients that reference existing product ids)
+python server/remote.py put nb.json       # refuses with an error if the notebook changed since `get`
+```
+Devices pick the change up within ~60 s of opening the app. Every write is a new version (last 50 kept), so a bad edit can be rolled back on the VPS with `ctl.py rollback N`, followed by "Restore from server" on each device.
+
+## Not available to a cloud session
+SSH to the VPS (backup/restore/rollback/token rotation/`ctl.py import`) — ask the user to run those; commands are in `server/README.md`.

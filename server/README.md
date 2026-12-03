@@ -34,6 +34,10 @@ Merging to `main` is enough: `lbl-deploy.timer` runs `/usr/local/sbin/lbl-deploy
 - **Restore (one command, as root):** `python3 /opt/littlebylittle/repo/server/ctl.py restore latest` (or a file name from `backups/`). It stops the service, keeps the current DB as `notebook.db.before-restore`, swaps the file in and restarts.
 - After a restore, devices that are *ahead* of the server will merge their newer local edits back in (nothing is lost). To force a device to match the server, use Settings > Sync > Restore from server.
 
+## Import an app backup / edit data remotely
+- `python3 ctl.py import backup.json` (on the VPS, as `lbl`) loads an app export as a new version; old versions stay in history.
+- `server/remote.py get|put` edits the live notebook over the API with the token (used by Claude sessions, see `CLAUDE.md`).
+
 ## Roll back a bad sync
 ```
 python3 ctl.py history          # versions + timestamps (last 50)
