@@ -1,0 +1,6 @@
+[Unit]
+Description=Pull main and restart API if server/ changed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/lbl-deploy

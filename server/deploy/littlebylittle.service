@@ -1,0 +1,19 @@
+[Unit]
+Description=Little by Little sync API
+After=network.target
+
+[Service]
+User=lbl
+Group=lbl
+ExecStart=/usr/bin/python3 /opt/littlebylittle/repo/server/app.py
+Environment=LBL_DATA=/var/lib/littlebylittle LBL_PORT=8787
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/littlebylittle
+
+[Install]
+WantedBy=multi-user.target

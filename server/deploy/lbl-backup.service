@@ -1,0 +1,8 @@
+[Unit]
+Description=Little by Little daily DB backup (keeps 14)
+
+[Service]
+Type=oneshot
+User=lbl
+Environment=LBL_DATA=/var/lib/littlebylittle
+ExecStart=/usr/bin/python3 /opt/littlebylittle/repo/server/ctl.py backup
