@@ -47,3 +47,10 @@ Checked against the user's own recipes on 2026-12-03 (r37, r39, r40, r75, r38):
 | C | 311 | 26 | 34 | 13.1 | B + 14 g dark chips melted in (instead of 9 g chips folded in) |
 | D | 297 | 23 | 34 | 12.7 | C + whey 18 to 10 g in batter + 40 g cottage cheese blended in |
 Test A first; add B, then C/D only if still airy. One variable at a time. These are predictions, not baked results.
+
+## Applied to the live notebook (2026-12-03, server version 4)
+The user chose results over calories. The "D" approach was applied to the brownies and a cookie variant to the cookies. Original of each recipe is kept in its own version history ("Before texture fix (airy to fudgy)") and in server history version 3.
+- Brownies / bars: Fudgy Banana-Peanut Brownie Slab (r37), Peanut Swirl Fudge Brownies (r39), Mocha Fudge Brownie Squares (r40), Fudgy Banana Brownie Squares (r75), Molten Chocolate Mug Brownie (r38), Chocolate Lava Microwave Mug (r76), PB Blondie Pan Squares (r81). Changes: whole egg + half the whites, no baking powder, melted dark chocolate, 40-60 g cottage cheese (not mugs), whey mostly moved to topping, +allulose, 165 C, chill 6 h.
+- Cookies: Double Chocolate Soft Cookies (r33), Chocolate Chip Cookie Skillet (r35), PB Cookie Sandwiches (r32). Changes: whole egg + less white, baking powder 2 g to 0.5 g, more allulose, whey mostly to topping, chilled dough, 170 C shorter bake.
+- Not changed: banana-bread squares (r34) and cinnamon squares (r36) (cake texture is their goal), Brownie Bowl (already whole egg, butter, 160 C), oats/Creami/no-bake.
+- Cost: +21 to +65 kcal per serving, protein same or higher except the lava mug (-6 g) and banana brownie squares (-2 g). All results are predictions until the user reports back; ask which texture issue remains and change one lever at a time (reduce remaining whites, then xanthan 0.3 g, then purée body).
