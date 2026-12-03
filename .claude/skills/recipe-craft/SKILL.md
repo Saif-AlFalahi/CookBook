@@ -35,7 +35,8 @@ Never present A as established. Say "unverified" when unsure. If a number is not
 | `references/scaling.md` | Quantities too big/small, different pan, different yield, doubling/halving |
 | `references/substitutions.md` | Missing ingredient or swap request (eggs, fat, dairy, flour, sugar, leavening, acids) |
 | `references/cookies.md` | Cookies, spread, chew, crispness |
-| `references/chocolate.md` | Chocolate, cocoa, brownies, MSG/salt/coffee, chocolate cakes |
+| `references/chocolate.md` | Chocolate, cocoa, MSG/salt/coffee, chocolate cakes |
+| `references/brownies.md` | Brownie texture (fudgy vs cakey vs airy), protein brownies, lower-calorie fudge |
 | `references/bakes-and-batters.md` | Pancakes, waffles, muffins, quick breads, cakes |
 | `references/protein-and-low-sugar.md` | Whey/casein, Greek yogurt, sweeteners, lower-calorie versions |
 | `references/creami-and-oats.md` | Ninja Creami pints, overnight oats, no-bake |
