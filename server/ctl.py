@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Admin tool: token | backup | restore [file|latest] | history | rollback N"""
-import hashlib, os, secrets, shutil, sqlite3, subprocess, sys, time
+"""Admin tool: token | backup | restore [file|latest] | history | rollback N | import FILE.json"""
+import hashlib, json, os, re, secrets, shutil, sqlite3, subprocess, sys, time
 
 DATA = os.environ.get("LBL_DATA", "/var/lib/littlebylittle")
 BACK = os.path.join(DATA, "backups")
@@ -53,6 +53,27 @@ def rollback(n):
     print("version %s content is now live as version %s. On each device: Settings > Sync > Restore from server." % (n, v))
 
 
+def prepare(d):
+    """App export -> sync format: stamp records lacking an ISO updatedAt with the export time."""
+    ts = d.pop("exportedAt", None) or time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+    for c in ("recipes", "products", "cooking"):
+        for r in d.get(c, []):
+            if not re.fullmatch(r"\d{4}-\d\d-\d\dT[\d:.]+Z", str(r.get("updatedAt") or "")): r["updatedAt"] = ts
+    d.setdefault("cooking", []); d.setdefault("completedBatches", []); d.setdefault("tombstones", {})
+    assert d.get("schema") == 1 and d["recipes"] and d["products"], "not a notebook export"
+    return d
+
+
+def import_(path):
+    d = prepare(json.load(open(path, encoding="utf-8")))
+    c = sqlite3.connect(DB, isolation_level=None); c.execute("BEGIN IMMEDIATE")
+    r = c.execute("SELECT version FROM notebook WHERE id=1").fetchone()
+    v, ts, js = (r[0] if r else 0) + 1, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), json.dumps(d, separators=(",", ":"))
+    c.execute("INSERT OR REPLACE INTO notebook(id,version,updated_at,db) VALUES(1,?,?,?)", (v, ts, js))
+    c.execute("INSERT INTO history VALUES(?,?,?)", (v, ts, js)); c.execute("COMMIT")
+    print("imported as version", v, "(previous version stays in history; ctl.py rollback N undoes it)")
+
+
 def token():
     t = secrets.token_urlsafe(32)
     os.makedirs(DATA, exist_ok=True)
@@ -64,4 +85,4 @@ def token():
 
 if __name__ == "__main__":
     cmd, arg = (sys.argv + [None, None])[1:3]
-    {"token": token, "backup": backup, "restore": lambda: restore(arg), "history": history, "rollback": lambda: rollback(int(arg))}[cmd]()
+    {"token": token, "backup": backup, "restore": lambda: restore(arg), "history": history, "rollback": lambda: rollback(int(arg)), "import": lambda: import_(arg)}[cmd]()
