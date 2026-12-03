@@ -1,0 +1,26 @@
+"""UI flow test: Save keeps automatic History, Cook -> Done writes a cook log, dish tiles. Run: python server/tests/flow.py (CHROME=path optional)"""
+import os, sys, http.server, threading, functools
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+from playwright.sync_api import sync_playwright
+ok = lambda c, m: (print(("PASS " if c else "FAIL ") + m), c or sys.exit(1))
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=os.environ.get("CHROME"))
+    p = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block").new_page()
+    p.on("pageerror", lambda e: ok(False, "page error %s" % e))
+    p.on("dialog", lambda d: ok(False, "native dialog " + d.type))
+    p.goto("http://127.0.0.1:%d/index.html" % srv.server_port); p.wait_for_selector("#cards")
+    ok(p.locator(".dish-tile").count() >= 2, "dish tiles shown")
+    p.evaluate("setCategory('sweets')"); p.click("[data-dish=brownies]"); ok(p.locator("#cards article, #cards .card, #cards button").count() > 0, "dish page lists recipes")
+    p.click("#dishBack"); ok(p.locator(".dish-tile").count() >= 2, "back to dishes")
+    rid = p.evaluate("db.recipes.find(r=>r.title.toLowerCase().includes('brownie')).id")
+    p.evaluate("id=>{draft=clone(db.recipes.find(r=>r.id===id));recipeTab='ingredients';$('#recipeDialog').showModal();renderRecipe();}", rid)
+    ok(p.locator("#saveVariation").count() == 0 and p.locator("#saveRecipe").inner_text().strip() == "Save", "single Save button")
+    p.evaluate("draft.ingredients[0].amount+=5"); p.click("#saveRecipe")
+    ok(p.evaluate("db.recipes.find(r=>r.id==='%s').history.length" % rid) == 1, "save kept previous version automatically")
+    p.evaluate("id=>{draft=clone(db.recipes.find(r=>r.id===id));recipeTab='ingredients';$('#recipeDialog').open||$('#recipeDialog').showModal();renderRecipe();}", rid); p.click("#startCooking"); p.wait_for_selector("#cookFinish")
+    p.click("#cookFinish"); p.wait_for_selector("#doneSave"); p.click("[data-star='4']"); p.click("[data-tex='Too dry']"); p.click("#doneSave")
+    ok(p.evaluate("db.completedBatches.some(b=>b.recipeId==='%s'&&b.rating===4&&b.texture[0]==='Too dry')" % rid), "cook log saved with rating + texture")
+    ok(p.evaluate("!db.cooking.some(b=>b.recipeId==='%s')" % rid), "cooking batch cleared")
+    b.close()
