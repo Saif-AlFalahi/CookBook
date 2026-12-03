@@ -2,6 +2,9 @@
 
 Single-user recipe/pantry/cooking app, used mainly on an iPhone in Safari. Phone-first, must work offline.
 
+## Recipe skill
+For improving, scaling, substituting or suggesting recipes, use the `recipe-craft` skill (`.claude/skills/recipe-craft/`). Read its SKILL.md first; it routes to the reference files and tags claims S (sourced) / K (general knowledge) / A (anecdote).
+
 ## Layout
 - `index.html` — the whole app (one file, no build step). Data = JS object `db = {schema:1, recipes, products, cooking, completedBatches, tombstones}`; `localStorage` is what the UI reads. Seed data is JSON in `<script id="seed">`.
 - `assets/`, `tierlist/`, `sw.js` (offline shell) — static files.
