@@ -30,5 +30,8 @@ python server/remote.py put nb.json       # refuses with an error if the noteboo
 ```
 Devices pick the change up within ~60 s of opening the app. Every write is a new version (last 50 kept), so a bad edit can be rolled back on the VPS with `ctl.py rollback N`, followed by "Restore from server" on each device.
 
+## Data model additions (2026-12-03)
+Recipes have optional `dish` (a browse tile), `style` (type within the dish), `archived`, `dupOf`. Cooking finished with Done goes to `db.completedBatches` with `rating`, `texture[]`, `note`. Saving a recipe adds an automatic `history` entry (`auto:true`). See the recipe-craft skill for how to use the cook log.
+
 ## Not available to a cloud session
 SSH to the VPS (backup/restore/rollback/token rotation/`ctl.py import`) — ask the user to run those; commands are in `server/README.md`.

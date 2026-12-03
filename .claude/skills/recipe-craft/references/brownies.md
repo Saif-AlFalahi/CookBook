@@ -54,3 +54,11 @@ The user chose results over calories. The "D" approach was applied to the browni
 - Cookies: Double Chocolate Soft Cookies (r33), Chocolate Chip Cookie Skillet (r35), PB Cookie Sandwiches (r32). Changes: whole egg + less white, baking powder 2 g to 0.5 g, more allulose, whey mostly to topping, chilled dough, 170 C shorter bake.
 - Not changed: banana-bread squares (r34) and cinnamon squares (r36) (cake texture is their goal), Brownie Bowl (already whole egg, butter, 160 C), oats/Creami/no-bake.
 - Cost: +21 to +65 kcal per serving, protein same or higher except the lava mug (-6 g) and banana brownie squares (-2 g). All results are predictions until the user reports back; ask which texture issue remains and change one lever at a time (reduce remaining whites, then xanthan 0.3 g, then purée body).
+
+## Distinct brownie types in the notebook (2026-12-03, server version 6)
+The Brownies dish now holds genuinely different types, so pick by the texture wanted:
+- **Fudgy** (r37, r39, r40, r75): no leavener, whole egg, melted chocolate, cottage cheese, underbaked, chilled. Moist, soft middle.
+- **Cakey** (Soft Cakey Brownie Squares): more flour, 1.5 g baking powder, eggs whisked for air, baked through. Springy crumb. ~302 kcal, 22 g protein per serving.
+- **Chewy** (Chewy Crinkle-Top Brownies): high sugar-to-flour, melted butter, sugar whisked into egg for the crinkle top, no leavener, cooled in the pan. Dense chewy edges. ~319 kcal, 19 g protein.
+- **Mug** (r38; r76 archived as a duplicate) and **Bowl (single)**.
+The Cakey and Chewy brownies and the Crispy-Edge cookie are written from the rules above and are untested predictions. Their first cook-log entries decide the next change (one lever at a time).

@@ -42,3 +42,10 @@ Never present A as established. Say "unverified" when unsure. If a number is not
 | `references/creami-and-oats.md` | Ninja Creami pints, overnight oats, no-bake |
 | `references/savory.md` | Lunches, Arabic dishes, sauces, meat, scaling savoury |
 | `references/reviewed-recipes.md` | Finding and judging reviewed recipes, free sources, suggesting recipes |
+
+## Feedback loop: use the cook log
+Each recipe has a cook log in the app (rating 1-5, texture chips such as "Too airy" / "Too dry" / "Too dense", a note, and the amounts used). Before changing a recipe, read it: in `nb.json` from `remote.py get`, look at `db.completedBatches` entries for that `recipeId` (fields `rating`, `texture` list, `note`, `finishedAt`).
+- Map the complaint to ONE lever from the relevant reference (e.g. "Too airy" -> drop leavener, fewer whites; "Too dry" -> less flour/whey, shorter bake, more fat) and change only that, saying which.
+- If a type repeatedly rates 4-5 with "Perfect", leave it alone. If a type is never cooked, do not rewrite it.
+- Every recipe has `dish` (id, e.g. brownies), `style` (type, e.g. Fudgy, Cakey, Chewy), optional `archived` and `dupOf` (id of the recipe it duplicates). Keep types genuinely different: a new recipe must differ in a texture or method lever, not just the flavour. Archive rather than delete duplicates.
+- New recipes need `dish`, `style`, `category`, `servings`, valid ingredient product ids and a stamped `updatedAt` (remote.py stamps it).
