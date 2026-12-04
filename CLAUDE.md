@@ -2,6 +2,8 @@
 
 Single-user recipe/pantry/cooking app, used mainly on an iPhone in Safari. Phone-first, must work offline.
 
+Fresh session? Read `docs/HANDOFF.md` first.
+
 ## Recipe skill
 For improving, scaling, substituting or suggesting recipes, use the `recipe-craft` skill (`.claude/skills/recipe-craft/`). Read its SKILL.md first; it routes to the reference files and tags claims S (sourced) / K (general knowledge) / A (anecdote).
 
