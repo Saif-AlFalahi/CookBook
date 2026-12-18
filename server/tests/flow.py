@@ -23,4 +23,55 @@ with sync_playwright() as pw:
     p.click("#cookFinish"); p.wait_for_selector("#doneSave"); p.click("[data-star='4']"); p.click("[data-tex='Too dry']"); p.click("#doneSave")
     ok(p.evaluate("db.completedBatches.some(b=>b.recipeId==='%s'&&b.rating===4&&b.texture[0]==='Too dry')" % rid), "cook log saved with rating + texture")
     ok(p.evaluate("!db.cooking.some(b=>b.recipeId==='%s')" % rid), "cooking batch cleared")
+    # Convert a flat draft, retaining whole-batch nutrition and history.
+    p.evaluate("draft.ingredients.forEach(i=>i.group='');window.beforeKcal=calc(draft).kcal")
+    for name in ("Base", "Top"):
+        p.click("#addPart"); p.fill("#askTextInput", name); p.click("#confirmYes")
+        p.wait_for_function("draft.components?.some(c=>c.name==='%s')" % name)
+    p.click("#recipePane [data-part='0']")
+    p.select_option("[data-assign='0']", "1")
+    p.click("#recipeDialog [data-tab=method]"); p.fill("#method", "Mix base")
+    p.click("#recipePane [data-part='1']"); p.fill("#method", "Spread topping")
+    p.click("#renamePart"); p.fill("#askTextInput", "Topping"); p.click("#confirmYes")
+    p.wait_for_function("draft.ingredients[0].group==='Topping'")
+    ok(p.evaluate("calc(draft).kcal===beforeKcal"), "assignment and rename preserve totals")
+    p.click("#saveRecipe")
+    p.evaluate("id=>openRecipe(id)", rid)
+    p.evaluate("draft.notes+=' Test edit'"); p.click("#saveRecipe")
+    p.evaluate("id=>openRecipe(id)", rid)
+    ok(p.evaluate("draft.history.at(-1).snapshot.components[1].instructions==='Spread topping' && validDB(db)"), "component snapshot validates")
+    p.click("#startCooking")
+    p.click("[data-cook-step='0']")
+    p.click("#cookDialog [data-part='1']")
+    ok(p.locator(".cook-row").count()==1 and p.locator(".cook-step span").inner_text()=="Spread topping", "Cook shows only topping ingredients and steps")
+    p.click("#cookDialog [data-part='0']")
+    ok(p.evaluate("document.querySelector('[data-cook-step]').checked"), "step progress survives tab switch")
+
+    p.click("#cookFinish"); p.click("#rateLater")
+    p.evaluate("window.older=clone(db);document.querySelector('#recipeDialog').close()")
+    p.click("#historyBtn"); p.click("#historyDialog [data-tab=cooked]")
+    ok(p.locator("#historyDialog [data-rate] >> nth=0").inner_text()=="Rate", "unrated cook has a Rate action")
+    p.locator("#historyDialog [data-rate] >> nth=0").click()
+    p.click("[data-star='5']"); p.click("[data-tex='Too dry']"); p.fill("#doneNote","After dinner"); p.click("#doneSave")
+    ok(p.evaluate("""()=>{const log=db.completedBatches.at(-1), merged=mergeDB(older,db,{},false);
+        return log.updatedAt>older.completedBatches.at(-1).updatedAt && merged.completedBatches.length===older.completedBatches.length
+          && merged.completedBatches.some(x=>x.id===log.id&&x.rating===5&&x.texture[0]==='Too dry'&&x.note==='After dinner')}"""), "later feedback merges into the original batch")
+    p.evaluate("document.querySelector('#historyDialog').close()")
+    p.evaluate("id=>openRecipe(id)", rid); p.click("#openVersions")
+    p.locator("#recipePane [data-rate] >> nth=0").click()
+    ok(p.evaluate("document.querySelector('#doneNote').value==='After dinner' && document.querySelector('[data-star].on').classList.contains('on')"), "recipe cook log reopens saved feedback")
+    p.click("#doneBack")
+
+    # Capture the Shortcut URLs without launching an external app.
+    p.evaluate("""()=>{document.querySelector('#recipeDialog').close();
+        document.addEventListener('click',e=>{if(e.target.closest('a'))e.preventDefault()},true);
+        openHealthLog(db.recipes.find(r=>healthPortion(r,'servings',1))) }""")
+    p.fill("#healthAmount","0.5")
+    p.evaluate("window.original=document.querySelector('#healthOpen').href")
+    p.click("#healthOpen"); p.click("#healthCancel"); p.click("#historyBtn")
+    ok(p.evaluate("document.querySelector('[data-repeat]').href===original && document.querySelector('[data-repeat]').offsetHeight>=44"), "Repeat uses original Shortcut URL and 44px target")
+    p.click("[data-repeat='0']")
+    p.wait_for_selector("#historyDialog .toast")
+    ok(p.evaluate("""()=>{const [{at:a,...first},{at:b,...second}]=db.healthLog.slice(-2);
+        return b>a && JSON.stringify(first)===JSON.stringify(second)}"""), "Repeat keeps portion and macros with a new timestamp")
     b.close()
