@@ -74,4 +74,28 @@ with sync_playwright() as pw:
     p.wait_for_selector("#historyDialog .toast")
     ok(p.evaluate("""()=>{const [{at:a,...first},{at:b,...second}]=db.healthLog.slice(-2);
         return b>a && JSON.stringify(first)===JSON.stringify(second)}"""), "Repeat keeps portion and macros with a new timestamp")
+    p.evaluate("document.querySelector('#historyDialog').close()")
+    for components in (False, True):
+        original = p.evaluate("""parts=>{
+            openRecipe();
+            draft.ingredients=clone(db.recipes.find(r=>r.ingredients.length>=5).ingredients.slice(0,5));
+            if(parts)draft.components=[{name:'Base',instructions:''},{name:'Top',instructions:''}];
+            draft.ingredients.forEach((item,i)=>item.group=parts&&i%2?'Top':'Base');
+            renderPane();
+            return draft.ingredients;
+        }""", components)
+        grips = p.locator(".ingredient-grip")
+        ok(grips.count() == (3 if components else 5), "handles match visible ingredients")
+        p.evaluate("document.querySelector('.ingredient-grip').scrollIntoView({block:'center'})")
+        first, second = [grips.nth(i).bounding_box() for i in range(2)]
+        p.mouse.move(first["x"]+22, first["y"]+22)
+        p.mouse.down()
+        p.mouse.move(second["x"]+22, second["y"]+22, steps=10)
+        p.mouse.up()
+        target = 2 if components else 1
+        original[0], original[target] = original[target], original[0]
+        rid = p.evaluate("draft.id")
+        p.click("#saveRecipe")
+        saved = p.evaluate("id=>JSON.parse(localStorage.getItem(KEY)).recipes.find(r=>r.id===id).ingredients", rid)
+        ok(saved == original, "drag order saved with groups and hidden positions intact (components=%s)" % components)
     b.close()

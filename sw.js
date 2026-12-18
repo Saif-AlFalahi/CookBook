@@ -1,5 +1,5 @@
 // Offline shell: network first, fall back to the last cached copy. Never touches /api.
-const C='lbl-shell-v2';
+const C='lbl-shell-v3';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api/'))return;
