@@ -13,7 +13,7 @@ For improving, scaling, substituting or suggesting recipes, use the `recipe-craf
 - `server/` — sync backend (stdlib Python + SQLite). `app.py` API, `ctl.py` admin (token/backup/restore/rollback/import), `remote.py` edit live data over the API, `setup.sh` + `deploy/` VPS setup, `tests/`. See `server/README.md`.
 
 ## How it ships (important)
-- Live site: https://89-117-49-67.sslip.io (VPS, nginx + systemd). **Pushing to `main` deploys automatically within ~1 minute** (`lbl-deploy.timer` does a fetch + hard reset). There is no staging: test before merging.
+- Live site: https://cookbook.tags-dev.com (VPS, nginx + systemd, behind Cloudflare; https://89-117-49-67.sslip.io is the same app and data, direct). **Pushing to `main` deploys automatically within ~1 minute** (`lbl-deploy.timer` does a fetch + hard reset). There is no staging: test before merging.
 - Changing only `server/deploy/lbl-deploy.sh` or the units needs a manual re-run of `server/setup.sh` on the VPS (root-owned copies).
 - The live database is on the VPS (`/var/lib/littlebylittle/notebook.db`), NOT in git. Never commit backups, tokens or recipe exports.
 

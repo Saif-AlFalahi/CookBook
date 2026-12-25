@@ -5,7 +5,7 @@ Read this first, then `CLAUDE.md` (repo root) and, for recipe work, `.claude/ski
 ## What it is
 Single-file offline-first recipe/pantry/cooking PWA (`index.html`, no build). Used mainly on an iPhone in Safari. A small stdlib Python + SQLite server on a VPS syncs one notebook between devices.
 
-- **Use this URL on all devices:** https://89-117-49-67.sslip.io (the app and the sync API share this origin).
+- **Use this URL on all devices:** https://cookbook.tags-dev.com (the app and the sync API share this origin; Cloudflare proxied, vhost in `server/deploy/nginx-cookbook.tags-dev.com.conf`). https://89-117-49-67.sslip.io still serves the same app and server data, but browsers keep separate localStorage per address, so a device needs Settings > Sync set up once on the new one.
 - Repo: github.com/Saif-AlFalahi/CookBook, branch `main`. **A push to `main` goes live on that URL within about a minute. There is no staging.**
 - The GitHub Pages copy (https://saif-alfalahi.github.io/CookBook/) has no sync API and its own separate localStorage, so data entered there never reaches the other devices. Don't use it for real data.
 - The live data is in SQLite on the VPS (`/var/lib/littlebylittle/notebook.db`), not in git. Never commit tokens, backups or exports.
