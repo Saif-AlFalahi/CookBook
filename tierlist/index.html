@@ -42,6 +42,15 @@ textarea{resize:vertical}
 .controls{justify-content:flex-end}
 #added,#status{font-size:.85rem;color:#d3d7c9}
 #error{color:#ffb8aa}
+a,summary{min-height:44px;display:inline-flex;align-items:center}
+.pick,.secondary{min-height:44px}
+details{padding:0 14px;border:1px solid #34382f;border-radius:14px;background:#22251f}
+details[open]{padding-bottom:14px}
+details p{margin-bottom:12px}
+summary{display:flex;min-height:48px;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';margin-left:auto;font-size:1.3rem;font-weight:400}
+details[open]>summary:after{content:'\2212'}
 [hidden],p:empty{display:none}
 @media(max-width:400px){.primary{padding:10px 12px}.row{min-height:72px}.foods{padding:8px}}
 </style>
