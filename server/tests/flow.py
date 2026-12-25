@@ -58,6 +58,8 @@ with sync_playwright() as pw:
           && merged.completedBatches.some(x=>x.id===log.id&&x.rating===5&&x.texture[0]==='Too dry'&&x.note==='After dinner')}"""), "later feedback merges into the original batch")
     p.evaluate("document.querySelector('#historyDialog').close()")
     p.evaluate("id=>openRecipe(id)", rid); p.click("#openVersions")
+    ok(p.locator("#recipePane [data-log-health]").count() > 0, "recipe History tab can log a cook to Health")
+    if os.environ.get("SHOT"): p.locator("#recipePane").screenshot(path=os.environ["SHOT"] + "-recipe.png")
     p.locator("#recipePane [data-rate] >> nth=0").click()
     ok(p.evaluate("document.querySelector('#doneNote').value==='After dinner' && document.querySelector('[data-star].on').classList.contains('on')"), "recipe cook log reopens saved feedback")
     p.click("#doneBack")
@@ -74,6 +76,28 @@ with sync_playwright() as pw:
     p.wait_for_selector("#historyDialog .toast")
     ok(p.evaluate("""()=>{const [{at:a,...first},{at:b,...second}]=db.healthLog.slice(-2);
         return b>a && JSON.stringify(first)===JSON.stringify(second)}"""), "Repeat keeps portion and macros with a new timestamp")
+    # Log a cooked batch straight from History, with servings eaten and an extra ingredient.
+    p.evaluate("""()=>{const r=db.recipes.find(r=>healthPortion(r,'servings',1)), b=makeCookingBatch(r);
+        b.id=uuid();b.finished=true;b.finishedAt='2099-01-01T00:00:00.000Z';db.completedBatches.push(b);window.cookedBatch=b;
+        window.extra=db.products.find(p=>complete(p)&&p.kcal>0);showHistory('cooked')}""")
+    logged = p.evaluate("db.healthLog.length")
+    p.locator("#historyDialog [data-log-health]").first.click(); p.fill("#healthAmount", "2")
+    p.click("#healthAddExtra")
+    ok(p.locator("#ingredientPlacement").count() == 0, "extra picker has no recipe placement")
+    p.fill("#pickerSearch", p.evaluate("extra.name")); p.click("[data-select='%s']" % p.evaluate("extra.id"))
+    ok(p.locator("#healthOpen").is_hidden(), "cannot log until the extra has an amount")
+    p.fill("#healthExtra0", "20")
+    ok(p.evaluate("""()=>{const got=JSON.parse(new URL(document.querySelector('#healthOpen').href).searchParams.get('text'));
+        return nutrients.every(n=>Math.abs(got[n]-(calc(cookedBatch)[n]*2/cookedBatch.servings+extra[n]*20/extra.basis))<=(n==='kcal'?.5:.05)+1e-9)}"""), "macros = servings eaten + whole extra")
+    if os.environ.get("SHOT"): p.screenshot(path=os.environ["SHOT"] + "-log.png")
+    p.click("#healthOpen"); p.click("#healthCancel")
+    ok(p.evaluate("n=>db.healthLog.length===n+1 && db.healthLog.at(-1).how.includes(extra.name) && !cookedBatch.ingredients.some(i=>i.amount===20&&i.productId===extra.id&&!i.plannedAmount)", logged), "entry saved with extra; cooked batch unchanged")
+    p.wait_for_function("n=>document.querySelector('#historyDialog [data-tab=health]').textContent.includes('('+n+')')", arg=logged + 1)
+    ok(p.evaluate("[...document.querySelectorAll('#historyDialog .log-card button')].every(b=>b.offsetHeight>=44) && document.querySelector('#historyDialog').scrollWidth<=390"), "History count refreshes; 44px targets, no sideways scroll")
+    if os.environ.get("SHOT"): p.screenshot(path=os.environ["SHOT"] + "-history.png")
+    p.locator("#historyDialog [data-log-health]").first.click(); p.click("#healthAddExtra"); p.locator("[data-select]").first.click(); p.click("[data-remove-extra='0']")
+    ok(p.locator("[data-extra]").count() == 0 and p.locator("#healthOpen").is_visible(), "extra can be removed")
+    p.click("#healthCancel")
     p.evaluate("document.querySelector('#historyDialog').close()")
     for components in (False, True):
         original = p.evaluate("""parts=>{
