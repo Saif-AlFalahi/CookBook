@@ -1,0 +1,147 @@
+﻿Recipe photo credits
+The photos show similar dishes. All were cropped, resized and compressed.
+Covers not listed here are from Pexels (https://www.pexels.com/license/); see credits.md in the project repository.
+
+molten-cake: "Chocolate Fondant.jpg" by FotoosVanRobin from Netherlands, CC BY-SA 2.0
+  https://commons.wikimedia.org/wiki/File:Chocolate_Fondant.jpg
+  https://creativecommons.org/licenses/by-sa/2.0
+
+mug-cake-chocolate: "Tassenkuchen .jpg" by Mimschka, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Tassenkuchen_.jpg
+  https://creativecommons.org/licenses/by-sa/4.0
+
+brownie-coffee: "Chocolate brownies at Factory Kamppi.jpg" by JIP, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Chocolate_brownies_at_Factory_Kamppi.jpg
+  https://creativecommons.org/licenses/by-sa/4.0
+
+peanut-brownies: "Peanut butter brownie (1 of 2).jpg" by Wheeler Cowperthwaite, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:Peanut_butter_brownie_(1_of_2).jpg
+  https://creativecommons.org/licenses/by/2.0
+
+banana-brownies: "Burro Banana Brownies.jpg" by Janet Hudson, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:Burro_Banana_Brownies.jpg
+  https://creativecommons.org/licenses/by/2.0
+
+banana-brownie-squares: "Vegan Burro Banana Brownies (4466939303).jpg" by Vegan Feast Catering, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:Vegan_Burro_Banana_Brownies_(4466939303).jpg
+  https://creativecommons.org/licenses/by/2.0
+
+brownie-stack: "Chocolate brownies without table.jpg" by unknown author, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Chocolate_brownies_without_table.jpg
+  http://creativecommons.org/licenses/by-sa/3.0/
+
+cakey-brownies: "Chocolate-dessert-brownies-cake (23698710074).jpg" by www.Pixel.la Free Stock Photos, CC0
+  https://commons.wikimedia.org/wiki/File:Chocolate-dessert-brownies-cake_(23698710074).jpg
+  http://creativecommons.org/publicdomain/zero/1.0/deed.en
+
+peanut-blondie: "2020-12-25 04 56 37 A peanut butter brownie in the Dulles section of Sterling, Loudoun County, Virginia.jpg" by Famartin, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:2020-12-25_04_56_37_A_peanut_butter_brownie_in_the_Dulles_section_of_Sterling,_Loudoun_County,_Virginia.jpg
+  https://creativecommons.org/licenses/by-sa/4.0
+
+buckwheat-pancakes: "Stack of buckwheat pancakes.jpg" by Shisma, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Stack_of_buckwheat_pancakes.jpg
+  https://creativecommons.org/licenses/by-sa/4.0
+
+waffles: "Waffle Pancake" by Joseph Gonzalez, CC0 1.0
+  https://stocksnap.io/photo/waffle-pancake-F0X48BFRXZ
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+blueberry-pancakes: "Blueberry pancakes (1).jpg" by jeffreyw, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:Blueberry_pancakes_(1).jpg
+  https://creativecommons.org/licenses/by/2.0
+
+french-toast-plate: "French toast 001.jpg" by Ocdp, CC0
+  https://commons.wikimedia.org/wiki/File:French_toast_001.jpg
+  http://creativecommons.org/publicdomain/zero/1.0/deed.en
+
+pepperoni-pizza: "All Good pizza (38501728345).jpg" by Dale Cruse from San Francisco, CA, USA, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:All_Good_pizza_(38501728345).jpg
+  https://creativecommons.org/licenses/by/2.0
+
+thin-pepperoni-pizza: "Pepperoni pizza- boella co. 2024-02-17.jpg" by Andy Li, CC0
+  https://commons.wikimedia.org/wiki/File:Pepperoni_pizza-_boella_co._2024-02-17.jpg
+  http://creativecommons.org/publicdomain/zero/1.0/deed.en
+
+sweet-vermicelli: "Vermicelli kheer.JPG" by Dipanjan nath, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Vermicelli_kheer.JPG
+  https://creativecommons.org/licenses/by-sa/4.0
+
+iced-mocha: "macro view cold latte glass" by unknown author, CC0 1.0
+  https://www.rawpixel.com/image/3283433/free-photo-image-coffee-iced-drink
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+almond-coffee: "Free iced drinks photo" by unknown author, CC0 1.0
+  https://www.rawpixel.com/image/5926740/photo-image-public-domain-free-drink
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+milk-coffee: "Café au lait.jpg" by Tim Boyd from Brooklyn, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:Caf%C3%A9_au_lait.jpg
+  https://creativecommons.org/licenses/by/2.0
+
+chocolate-porridge: "Chocolate porridge from wheat middlings.jpg" by Kotivalo, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Chocolate_porridge_from_wheat_middlings.jpg
+  https://creativecommons.org/licenses/by-sa/4.0
+
+cinnamon-chocolate-oats: "Champorado2.jpg" by Sean Bonus from USA, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:Champorado2.jpg
+  https://creativecommons.org/licenses/by/2.0
+
+strawberry-oats: "Oatmeal with Strawberries" by Alabama Extension, CC0 1.0
+  https://www.flickr.com/photos/184594136@N08/52234956280
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+blueberry-oatmeal: "Oatmeal Blueberries" by Andrew Pons, CC0 1.0
+  https://stocksnap.io/photo/oatmeal-blueberries-F7TE35CV6D
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+banana-cup: "A cup, spoon and pot of Vietnamese dessert- banana, tapioca pudding.jpg" by HungryHuy, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:A_cup,_spoon_and_pot_of_Vietnamese_dessert-_banana,_tapioca_pudding.jpg
+  https://creativecommons.org/licenses/by/2.0
+
+banana-ice-cream: "Bananas Foster Ice Cream at Little Giant Ice Cream.jpg" by uıɐɾ ʞ ʇɐɯɐs, CC BY-SA 2.0
+  https://commons.wikimedia.org/wiki/File:Bananas_Foster_Ice_Cream_at_Little_Giant_Ice_Cream.jpg
+  https://creativecommons.org/licenses/by-sa/2.0
+
+peanut-ice-cream: "Vegan Banana Brownie Chocolate Soy Kreme (4472446246).jpg" by Vegan Feast Catering, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:Vegan_Banana_Brownie_Chocolate_Soy_Kreme_(4472446246).jpg
+  https://creativecommons.org/licenses/by/2.0
+
+double-chocolate-cookies: "Double choc chip cookies on the cooling rack (9505795812).jpg" by Ruth Hartnup from Vancouver, Canada, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:Double_choc_chip_cookies_on_the_cooling_rack_(9505795812).jpg
+  https://creativecommons.org/licenses/by/2.0
+
+chip-cookies: "109 365 - Double Choc Chip Cookies (6343791094).jpg" by Kelly Hunter from Gold Coast, Australia, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:109_365_-_Double_Choc_Chip_Cookies_(6343791094).jpg
+  https://creativecommons.org/licenses/by/2.0
+
+peanut-sandwich-cookies: "2021-10-31 18 11 44 A sample of Nutter Butter Bites peanut butter sandwich cookies in the Dulles section of Sterling, Loudoun County, Virginia.jpg" by Famartin, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:2021-10-31_18_11_44_A_sample_of_Nutter_Butter_Bites_peanut_butter_sandwich_cookies_in_the_Dulles_section_of_Sterling,_Loudoun_County,_Virginia.jpg
+  https://creativecommons.org/licenses/by-sa/4.0
+
+spaghetti-bolognese: "Liat Portal for Foodie Disorder - Spaghetti Bolognese with vegetables.jpg" by HaJunkiyada, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Spaghetti_Bolognese_with_vegetables.jpg
+  https://creativecommons.org/licenses/by-sa/4.0
+
+shakshuka-pan: "Shakshuka by Calliopejen1.jpg" by Calliopejen1, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Shakshuka_by_Calliopejen1.jpg
+  https://creativecommons.org/licenses/by-sa/3.0
+
+fajita-plate: "Flickr elisart 324248450--Beef and chicken fajitas.jpg" by Elisa Arteaga from Caracas, Venezuela, CC BY-SA 2.0
+  https://commons.wikimedia.org/wiki/File:Flickr_elisart_324248450--Beef_and_chicken_fajitas.jpg
+  https://creativecommons.org/licenses/by-sa/2.0
+
+turkey-mash: "2021-11-25 21 20 52 A dinner plate containing Wegmans Roasted Butternut Squash, Spinach and Craisins, sliced turkey, stuffing, mashed potatoes and gravy in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg" by Famartin, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:2021-11-25_21_20_52_A_dinner_plate_containing_Wegmans_Roasted_Butternut_Squash,_Spinach_and_Craisins,_sliced_turkey,_stuffing,_mashed_potatoes_and_gravy_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg
+  https://creativecommons.org/licenses/by-sa/4.0
+
+cheeseburger-mac: "8.28.12CheeseburgerMacByLuigiNovi1.jpg" by Luigi Novi, CC BY 3.0
+  https://commons.wikimedia.org/wiki/File:8.28.12CheeseburgerMacByLuigiNovi1.jpg
+  https://creativecommons.org/licenses/by/3.0
+
+yogurt-sauce: "130718018446071 thumb 1024 w.jpg" by Kjy106504, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:130718018446071_thumb_1024_w.jpg
+  https://creativecommons.org/licenses/by-sa/4.0
+
+biscoff-cheesecake: "Cheesecake spéculooscafé SpeculoosCoffee cheesecake.jpg" by Isabelle Palatin, CC BY-SA 2.0
+  https://commons.wikimedia.org/wiki/File:Cheesecake_sp%C3%A9culooscaf%C3%A9_SpeculoosCoffee_cheesecake.jpg
+  https://creativecommons.org/licenses/by-sa/2.0
