@@ -1400,12 +1400,12 @@ function openHealthLog(recipe) {
         <ol class="small">
           <li>Create a shortcut named <strong>Log Cookbook Macros</strong>.</li>
           <li>Add <strong>Get Dictionary from Input</strong> and select <strong>Shortcut Input</strong>.</li>
-          <li>Add six <strong>Get Dictionary Value</strong> actions using that dictionary. Read <code>name</code>, <code>kcal</code>, <code>protein</code>, <code>carbs</code>, <code>fat</code> and <code>fiber</code>. Save or name each result.</li>
-          <li>Add <strong>Show Alert</strong> with the recipe name and values. Keep Cancel enabled.</li>
+          <li>Add six <strong>Get Dictionary Value</strong> actions using that dictionary. Read <code>name</code>, <code>kcal</code>, <code>protein</code>, <code>carbs</code>, <code>fat</code> and <code>fiber</code>. After each one, add <strong>Set Variable</strong> and give it the same name (Name, Kcal, Protein, Carbs, Fat, Fiber).</li>
+          <li>Add <strong>Show Alert</strong> and put all six variables in its message. Keep Show Cancel Button on.</li>
           <li>Add five <strong>Log Health Sample</strong> actions below the alert. Use the matching values for Dietary Energy in kcal, Protein in g, Carbohydrates in g, Total Fat in g, and Fiber in g. Set the date to Current Date.</li>
           <li>Tap <strong>Open Shortcut</strong> and grant Health write access on your iPhone. Check the first entry in Health before logging it again.</li>
         </ol>
-        <p class="small"><strong>Already have the shortcut?</strong> Add one Get Dictionary Value for <code>fiber</code> and one Log Health Sample for Fiber in g. Until then, fiber is not saved to Health.</p>
+        <p class="small"><strong>Already have the shortcut?</strong> (1) Above Show Alert, add Get Dictionary Value for <code>fiber</code>, using the same dictionary as the others. (2) Right under it, add Set Variable named Fiber, set to that Dictionary Value. (3) In Show Alert, add a line with the Fiber variable. (4) At the end, add Log Health Sample: type Fiber, value the Fiber variable, unit g, date Current Date. Until then, fiber is not saved to Health.</p>
       </details>
     </div>
     <div class="dialog-footer"><button class="btn" id="healthCancel">Cancel</button>
