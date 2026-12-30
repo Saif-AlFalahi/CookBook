@@ -79,7 +79,7 @@ with sync_playwright() as pw:
     # Log a cooked batch straight from History, with servings eaten and an extra ingredient.
     p.evaluate("""()=>{const r=db.recipes.find(r=>healthPortion(r,'servings',1)), b=makeCookingBatch(r);
         b.id=uuid();b.finished=true;b.finishedAt='2099-01-01T00:00:00.000Z';db.completedBatches.push(b);window.cookedBatch=b;
-        window.extra=db.products.find(p=>complete(p)&&p.kcal>0);showHistory('cooked')}""")
+        window.extra=db.products.find(p=>complete(p)&&p.kcal>0);b.ingredients.forEach(i=>getProduct(i.productId).fiber=4);extra.fiber=10;showHistory('cooked')}""")
     logged = p.evaluate("db.healthLog.length")
     p.locator("#historyDialog [data-log-health]").first.click(); p.fill("#healthAmount", "2")
     p.click("#healthAddExtra")
@@ -88,7 +88,7 @@ with sync_playwright() as pw:
     ok(p.locator("#healthOpen").is_hidden(), "cannot log until the extra has an amount")
     p.fill("#healthExtra0", "20")
     ok(p.evaluate("""()=>{const got=JSON.parse(new URL(document.querySelector('#healthOpen').href).searchParams.get('text'));
-        return nutrients.every(n=>Math.abs(got[n]-(calc(cookedBatch)[n]*2/cookedBatch.servings+extra[n]*20/extra.basis))<=(n==='kcal'?.5:.05)+1e-9)}"""), "macros = servings eaten + whole extra")
+        return got.fiber>=2 && !('fiberMissing' in got) && [...nutrients,'fiber'].every(n=>Math.abs(got[n]-(calc(cookedBatch)[n]*2/cookedBatch.servings+extra[n]*20/extra.basis))<=(n==='kcal'?.5:.05)+1e-9)}"""), "macros = servings eaten + whole extra")
     if os.environ.get("SHOT"): p.screenshot(path=os.environ["SHOT"] + "-log.png")
     p.click("#healthOpen"); p.click("#healthCancel")
     ok(p.evaluate("n=>db.healthLog.length===n+1 && db.healthLog.at(-1).how.includes(extra.name) && !cookedBatch.ingredients.some(i=>i.amount===20&&i.productId===extra.id&&!i.plannedAmount)", logged), "entry saved with extra; cooked batch unchanged")
@@ -98,6 +98,28 @@ with sync_playwright() as pw:
     p.locator("#historyDialog [data-log-health]").first.click(); p.click("#healthAddExtra"); p.locator("[data-select]").first.click(); p.click("[data-remove-extra='0']")
     ok(p.locator("[data-extra]").count() == 0 and p.locator("#healthOpen").is_visible(), "extra can be removed")
     p.click("#healthCancel")
+    p.evaluate("document.querySelector('#historyDialog').close()")
+    # Fiber is optional: a label without it still logs, and the gap is named.
+    ok(p.evaluate("""()=>{delete extra.fiber;const x=healthPortion(cookedBatch,'servings',1,0,'',[{productId:extra.id,amount:20}]);
+        return x.fiberMissing.includes(extra.name) && macroHTML(x).includes('Fiber not counted for') && complete(extra)
+          && JSON.parse(new URL(healthShortcutURL({name:'old',kcal:1,protein:0,carbs:0,fat:0})).searchParams.get('text')).fiber===0}"""), "missing fiber is named, old entries send 0")
+    p.evaluate("productMode=false;openProduct(extra.id)"); p.fill("#p_fiber", "7.5"); p.click("#productForm [type=submit]")
+    ok(p.evaluate("getProduct(extra.id).fiber===7.5 && validDB(db)"), "product label saves fiber")
+    # Delete: cancel keeps it; confirm removes it for good, including a seed recipe the app would re-add on load.
+    gone = "honey-kiri-stuffed-baked-oats"
+    p.evaluate("id=>{const r=db.recipes.find(r=>r.id===id);db.completedBatches.push({...makeCookingBatch(r),id:uuid(),finished:true,finishedAt:'2099-01-02T00:00:00.000Z'});db.cooking=db.cooking.filter(b=>b.recipeId!==id);db.cooking.push(makeCookingBatch(r));persist();openRecipe(id)}", gone)
+    n = p.evaluate("db.recipes.length")
+    p.click("#deleteRecipe"); p.click("#confirmNo")
+    ok(p.evaluate("db.recipes.length") == n and p.locator("#recipeDialog").is_visible(), "cancel keeps the recipe")
+    if os.environ.get("SHOT"): p.locator("#deleteRecipe").scroll_into_view_if_needed(); p.screenshot(path=os.environ["SHOT"] + "-delete.png")
+    p.click("#deleteRecipe"); p.click("#confirmYes"); p.wait_for_function("!document.querySelector('#recipeDialog').open")
+    ok(p.evaluate("id=>!db.recipes.some(r=>r.id===id)&&!db.cooking.some(b=>b.recipeId===id)&&!!db.tombstones['recipes:'+id]", gone), "delete removes recipe and its cooking session")
+    ok(p.evaluate("""id=>{const old=clone(db);old.tombstones['recipes:'+id]='2020-01-01T00:00:00.000Z';
+        return !finishMerge(mergeDB(db,clone(db),{},false)).recipes.some(r=>r.id===id)&&!!mergeDB(old,clone(old),{},false).tombstones['recipes:'+id]&&!!checkedNotebook(clone(db))}""", gone), "old deletion survives a merge; backup with its past cook still valid")
+    p.reload(); p.wait_for_selector("#cards")
+    ok(p.evaluate("id=>!db.recipes.some(r=>r.id===id)&&db.recipes.length>0", gone), "deleted recipe stays deleted after reload")
+    p.click("#historyBtn"); p.click("#historyDialog [data-tab=cooked]"); p.locator("#historyDialog [data-open='%s']" % gone).first.click()
+    ok(p.locator("#recipeDialog").is_hidden(), "past cook of a deleted recipe stays listed")
     p.evaluate("document.querySelector('#historyDialog').close()")
     for components in (False, True):
         original = p.evaluate("""parts=>{
