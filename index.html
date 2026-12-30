@@ -108,6 +108,7 @@ input:not(.recipe-title-input):not([type=checkbox]):not([type=radio]):not([type=
 .log-note{padding-left:10px;border-left:3px solid var(--accent);font-size:13px;overflow-wrap:anywhere}
 .log-actions{display:flex;gap:8px;margin-top:12px}
 .log-actions .btn{flex:1;padding:10px 8px}
+.log-actions a.btn{color:inherit}
 .log-actions svg{width:18px;height:18px}
 .log-title{display:flex;align-items:baseline;gap:7px;font-size:15px;margin:22px 0 10px}
 .log-title span{color:var(--muted);font-weight:400;font-size:13px}
@@ -1338,18 +1339,21 @@ function healthPortion(recipe, mode, amount, batchWeight, breadId, extras = []) 
 function healthPayload({name,kcal,protein,carbs,fat,fiber}){
   return {name,kcal,protein,carbs,fat,fiber};
 }
-function recordHealth(recipeId,portion,how,repeat=false){
+// A removal is its own entry with minus values and undoes = the original's `at`: healthLog merges as a union, so edits or deletions would not sync.
+function recordHealth(recipeId,portion,how,repeat=false,undoes){
   const log=db.healthLog??=[], last=log[log.length-1];
   if(!repeat && last && last.name===portion.name && last.kcal===portion.kcal && Date.now()-new Date(last.at)<5000)return;
-  log.push({at:new Date().toISOString(),recipeId,...healthPayload(portion),how});
+  log.push({at:new Date().toISOString(),recipeId,...healthPayload(portion),how,...(undoes?{undoes}:{})});
   if(persist())return true;
   log.pop();
   return false;
 }
-// Entries logged before fiber existed have none; the Shortcut needs a number.
-function healthShortcutURL(portion) {
+const healthRemoval=e=>({name:'Remove: '+e.name,...Object.fromEntries([...nutrients,'fiber'].map(n=>[n,0-(e[n]??0)]))});
+// Entries logged before fiber existed have none; the Shortcut needs a number. date is local time, so a removal can land on the meal's own day.
+function healthShortcutURL(portion,at=new Date()) {
+  const date=new Date(at-at.getTimezoneOffset()*60000).toISOString().slice(0,16).replace('T',' ');
   return 'shortcuts://run-shortcut?name=' + encodeURIComponent(healthShortcutName)
-    + '&input=text&text=' + encodeURIComponent(JSON.stringify({...healthPayload(portion),fiber:portion.fiber ?? 0}));
+    + '&input=text&text=' + encodeURIComponent(JSON.stringify({...healthPayload(portion),fiber:portion.fiber ?? 0,date}));
 }
 
 const defaultWrapFillingGrams = 219;
@@ -1400,12 +1404,13 @@ function openHealthLog(recipe) {
         <ol class="small">
           <li>Create a shortcut named <strong>Log Cookbook Macros</strong>.</li>
           <li>Add <strong>Get Dictionary from Input</strong> and select <strong>Shortcut Input</strong>.</li>
-          <li>Add six <strong>Get Dictionary Value</strong> actions using that dictionary. Read <code>name</code>, <code>kcal</code>, <code>protein</code>, <code>carbs</code>, <code>fat</code> and <code>fiber</code>. After each one, add <strong>Set Variable</strong> and give it the same name (Name, Kcal, Protein, Carbs, Fat, Fiber).</li>
-          <li>Add <strong>Show Alert</strong> and put all six variables in its message. Keep Show Cancel Button on.</li>
-          <li>Add five <strong>Log Health Sample</strong> actions below the alert. Use the matching values for Dietary Energy in kcal, Protein in g, Carbohydrates in g, Total Fat in g, and Fiber in g. Set the date to Current Date.</li>
+          <li>Add seven <strong>Get Dictionary Value</strong> actions using that dictionary. Read <code>name</code>, <code>kcal</code>, <code>protein</code>, <code>carbs</code>, <code>fat</code>, <code>fiber</code> and <code>date</code>. After each of the first six, add <strong>Set Variable</strong> and give it the same name (Name, Kcal, Protein, Carbs, Fat, Fiber). After <code>date</code>, add <strong>Get Dates from Input</strong> using that Dictionary Value, then <strong>Set Variable</strong> named Meal Date, set to Dates.</li>
+          <li>Add <strong>Show Alert</strong> and put all seven variables in its message. Keep Show Cancel Button on.</li>
+          <li>Add five <strong>Log Health Sample</strong> actions below the alert. Use the matching values for Dietary Energy in kcal, Protein in g, Carbohydrates in g, Total Fat in g, and Fiber in g. Set the date of each one to the Meal Date variable.</li>
           <li>Tap <strong>Open Shortcut</strong> and grant Health write access on your iPhone. Check the first entry in Health before logging it again.</li>
         </ol>
-        <p class="small"><strong>Already have the shortcut?</strong> (1) Above Show Alert, add Get Dictionary Value for <code>fiber</code>, using the same dictionary as the others. (2) Right under it, add Set Variable named Fiber, set to that Dictionary Value. (3) In Show Alert, add a line with the Fiber variable. (4) At the end, add Log Health Sample: type Fiber, value the Fiber variable, unit g, date Current Date. Until then, fiber is not saved to Health.</p>
+        <p class="small"><strong>Already have the shortcut, without fiber?</strong> (1) Above Show Alert, add Get Dictionary Value for <code>fiber</code>, using the same dictionary as the others. (2) Right under it, add Set Variable named Fiber, set to that Dictionary Value. (3) In Show Alert, add a line with the Fiber variable. (4) At the end, add Log Health Sample: type Fiber, value the Fiber variable, unit g, date Current Date. Until then, fiber is not saved to Health.</p>
+        <p class="small"><strong>To remove meals from earlier days,</strong> the shortcut must use the meal's date. (1) Above Show Alert, add Get Dictionary Value for <code>date</code>, using the same dictionary as the others. (2) Right under it, add Get Dates from Input, using that Dictionary Value. (3) Under that, add Set Variable named Meal Date, set to Dates. (4) In Show Alert, add a line with the Meal Date variable. (5) In all five Log Health Sample actions, change the date from Current Date to the Meal Date variable. Meals logged today can be removed without this.</p>
       </details>
     </div>
     <div class="dialog-footer"><button class="btn" id="healthCancel">Cancel</button>
@@ -1443,6 +1448,7 @@ function openHealthLog(recipe) {
   dialog.onclose = () => { if ($('#historyDialog').open) showHistory(); };
   launch.addEventListener('click', () => {
     if (!lastPortion) return;
+    launch.href = healthShortcutURL(lastPortion.portion);
     recordHealth(recipe.recipeId||recipe.id,lastPortion.portion,lastPortion.how);
   });
   function update() {
@@ -1645,35 +1651,56 @@ $('#cookDialog').addEventListener('close', () => {
 });
 
 
+// Health entries cannot be deleted from here, so the Shortcut logs the same values as negatives.
+function removeHealth(e,sentAt,done){
+  const d=$('#confirmDialog'), minus=healthRemoval(e), at=new Date(e.at), today=at.toDateString()===new Date().toDateString();
+  d.innerHTML=dialogHead('Please confirm','confirmDialog')+'<div class="dialog-body"><h2>Remove from Health?</h2><p style="margin-top:14px">'+esc(e.name)+', logged '+esc(logDate(e.at))+'. These values are added to Health to cancel it out:</p>'+logMacros(minus)
+    +(sentAt?'<p class="warning">You already sent a removal on '+esc(logDate(sentAt))+'. Send it again only if you cancelled it in Shortcuts, or the meal is subtracted twice.</p>':'<p class="small muted" style="margin-top:12px">Only do this if the meal was saved in Health.</p>')
+    +(today?'':'<p class="warning">This meal is from an earlier day. Your shortcut must use Meal Date, or today\'s total drops instead. The steps are in Log to Health, under One-time iPhone Shortcut setup.</p>')
+    +'</div><div class="dialog-footer"><button class="btn" id="confirmNo">Cancel</button><a class="btn primary" id="unlogOpen" href="'+esc(healthShortcutURL(minus,at))+'">Open Shortcut</a></div>';
+  d.onclose=null;wireClose(d);
+  $('#confirmNo').onclick=()=>d.close();
+  $('#unlogOpen').onclick=event=>{
+    // Unsaved, it would look not removed and could be subtracted twice.
+    if(!recordHealth(e.recipeId,minus,e.how,true,e.at)){event.preventDefault();d.close();return toast('Could not save. Nothing was sent to Health.');}
+    setTimeout(()=>d.close(),0);done();
+  };
+  d.showModal();
+}
 function showHistory(tab){
   const d=$('#historyDialog');tab=tab||d.dataset.tab||'health';d.dataset.tab=tab;
-  const health=(db.healthLog||[]).slice().sort((a,b)=>b.at<a.at?-1:1);
+  const log=db.healthLog||[], health=log.filter(e=>!e.undoes).sort((a,b)=>b.at<a.at?-1:1);
+  const removed=new Map(log.filter(e=>e.undoes).map(e=>[e.undoes,e.at]));
   const cooked=(db.completedBatches||[]).slice().sort((a,b)=>{const x=a.finishedAt||a.startedAt||'',y=b.finishedAt||b.startedAt||'';return y<x?-1:1;});
   const list=tab==='health'
-    ? health.map((e,i)=>'<article class="log-card"><button type="button" class="log-open" data-open="'+esc(e.recipeId||'')+'"><h3>'+esc(e.name)+'</h3>'+icon('back')+'</button><p class="small muted">'+esc(logDate(e.at)+(e.how?' · '+e.how:''))+'</p>'+logMacros(e)
-      +'<div class="log-actions"><a class="btn" data-repeat="'+i+'" href="'+esc(healthShortcutURL(healthPayload(e)))+'">Repeat</a></div></article>').join('')||'<p class="small muted">Nothing logged yet. When you tap Open Shortcut in Log to Apple Health, it is listed here. The app cannot confirm Health accepted it.</p>'
+    ? health.map((e,i)=>'<article class="log-card"><button type="button" class="log-open" data-open="'+esc(e.recipeId||'')+'"><h3>'+esc(e.name)+'</h3>'+icon('back')+'</button><p class="small muted">'+esc(logDate(e.at)+(e.how?' · '+e.how:''))+'</p>'+logMacros(e)+(removed.has(e.at)?'<p class="small muted" style="margin-top:10px">Removal sent '+esc(logDate(removed.get(e.at)))+'</p>':'')
+      +'<div class="log-actions"><a class="btn" data-repeat="'+i+'" href="'+esc(healthShortcutURL(healthPayload(e)))+'">Repeat</a><button type="button" class="btn'+(removed.has(e.at)?'':' danger')+'" data-unlog="'+i+'">'+(removed.has(e.at)?'Send removal again':'Remove from Health')+'</button></div></article>').join('')||'<p class="small muted">Nothing logged yet. When you tap Open Shortcut in Log to Apple Health, it is listed here. The app cannot confirm Health accepted it.</p>'
     : cooked.map(b=>cookCard(b,true)).join('')||'<p class="small muted">No finished cooks yet. Tap Done when a cooking session ends.</p>';
   const tabButton=(id,label,count)=>'<button type="button" role="tab" aria-selected="'+(tab===id)+'" class="'+(tab===id?'active':'')+'" data-tab="'+id+'">'+label+' ('+count+')</button>';
   d.innerHTML=dialogHead('History','historyDialog')+'<div class="dialog-body"><div class="segmented" role="tablist">'+tabButton('health','Apple Health',health.length)+tabButton('cooked','Cooked',cooked.length)+'</div><div role="tabpanel">'+list+'</div></div>';
   wireClose(d);
   d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showHistory(b.dataset.tab));
   bindCookCards(d);
+  // Leave the link in place until Safari hands off to Shortcuts.
+  const refresh=text=>setTimeout(()=>{
+    if(!d.open||d.dataset.tab!=='health')return;
+    showHistory('health');
+    const notice=document.createElement('div');
+    notice.className='toast';
+    notice.setAttribute('role','status');
+    notice.style.display='block';
+    notice.textContent=text;
+    d.append(notice);
+    setTimeout(()=>notice.remove(),3200);
+  },0);
   d.querySelectorAll('[data-repeat]').forEach(a=>a.onclick=()=>{
     const e=health[Number(a.dataset.repeat)];
-    const saved=recordHealth(e.recipeId,e,e.how,true);
-    // Leave the link in place until Safari hands off to Shortcuts.
-    setTimeout(()=>{
-      if(d.open&&d.dataset.tab==='health'){
-        showHistory('health');
-        const notice=document.createElement('div');
-        notice.className='toast';
-        notice.setAttribute('role','status');
-        notice.style.display='block';
-        notice.textContent=saved?'Repeat logged. Review in Shortcuts.':'Could not save the repeat to History.';
-        d.append(notice);
-        setTimeout(()=>notice.remove(),3200);
-      }
-    },0);
+    a.href=healthShortcutURL(e);
+    refresh(recordHealth(e.recipeId,e,e.how,true)?'Repeat logged. Review in Shortcuts.':'Could not save the repeat to History.');
+  });
+  d.querySelectorAll('[data-unlog]').forEach(b=>b.onclick=()=>{
+    const e=health[Number(b.dataset.unlog)];
+    removeHealth(e,removed.get(e.at),()=>refresh('Removal sent. Review in Shortcuts.'));
   });
   d.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const id=b.dataset.open;if(id&&db.recipes.some(r=>r.id===id)){d.close();openRecipe(id);}});
   if(!d.open)d.showModal();

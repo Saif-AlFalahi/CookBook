@@ -71,11 +71,33 @@ with sync_playwright() as pw:
     p.fill("#healthAmount","0.5")
     p.evaluate("window.original=document.querySelector('#healthOpen').href")
     p.click("#healthOpen"); p.click("#healthCancel"); p.click("#historyBtn")
-    ok(p.evaluate("document.querySelector('[data-repeat]').href===original && document.querySelector('[data-repeat]').offsetHeight>=44"), "Repeat uses original Shortcut URL and 44px target")
+    ok(p.evaluate("document.querySelector('[data-repeat]').href.split('date')[0]===original.split('date')[0] && document.querySelector('[data-repeat]').offsetHeight>=44"), "Repeat uses original Shortcut URL and 44px target")
     p.click("[data-repeat='0']")
     p.wait_for_selector("#historyDialog .toast")
     ok(p.evaluate("""()=>{const [{at:a,...first},{at:b,...second}]=db.healthLog.slice(-2);
         return b>a && JSON.stringify(first)===JSON.stringify(second)}"""), "Repeat keeps portion and macros with a new timestamp")
+    # Remove from Health: cancel does nothing; confirm sends minus values on the meal's date and survives a merge.
+    n = p.evaluate("window.beforeUndo=clone(db);db.healthLog.length")
+    cards = p.locator("[data-unlog]").count()
+    p.click("[data-unlog='0']"); p.click("#confirmNo")
+    ok(p.evaluate("db.healthLog.length") == n, "cancel removes nothing")
+    p.click("[data-unlog='0']")
+    ok(p.locator("#confirmDialog .warning").count() == 0, "no date warning for a meal logged today")
+    if os.environ.get("SHOT"): p.screenshot(path=os.environ["SHOT"] + "-undo.png")
+    p.evaluate("window.sent=JSON.parse(new URL(document.querySelector('#unlogOpen').href).searchParams.get('text'))")
+    p.click("#unlogOpen"); p.wait_for_selector("#historyDialog .toast")
+    ok(p.evaluate("""()=>{const u=db.healthLog.at(-1), e=db.healthLog.find(x=>x.at===u.undoes), t=new Date(e.at), z=v=>String(v).padStart(2,'0');
+        return e.kcal>0 && [...nutrients,'fiber'].every(k=>sent[k]+(e[k]??0)===0) && sent.date===t.getFullYear()+'-'+z(t.getMonth()+1)+'-'+z(t.getDate())+' '+z(t.getHours())+':'+z(t.getMinutes())}"""), "removal sends exact negatives with the meal's own date")
+    ok(p.locator("[data-unlog]").count() == cards and p.locator("[data-unlog='0']").inner_text() == "Send removal again", "meal is marked removed; no extra card")
+    ok(p.evaluate("mergeDB(beforeUndo,clone(db),{},false).healthLog.filter(e=>e.undoes).length===1 && checkedNotebook(clone(db)).healthLog.some(e=>e.undoes)"), "removal survives sync and backup")
+    if os.environ.get("SHOT"): p.wait_for_selector("#historyDialog .toast", state="detached"); p.screenshot(path=os.environ["SHOT"] + "-removed.png")
+    p.click("[data-unlog='0']")
+    ok("already sent a removal" in p.locator("#confirmDialog").inner_text(), "second removal is warned about"); p.click("#confirmNo")
+    p.evaluate("window.keepPersist=persist;persist=()=>false"); p.click("[data-unlog='1']"); p.click("#unlogOpen")
+    ok(p.evaluate("db.healthLog.length") == n + 1 and p.locator("[data-unlog='1']").inner_text() == "Remove from Health", "failed save records nothing"); p.evaluate("persist=keepPersist")
+    p.evaluate("db.healthLog.push({at:'2026-01-05T10:00:00.000Z',recipeId:'',name:'Old meal',kcal:100,protein:1,carbs:1,fat:1,how:'servings 1'});showHistory('health')")
+    p.locator("[data-unlog]").last.click()
+    ok("today's total drops" in p.locator("#confirmDialog").inner_text(), "older meal explains the date step"); p.click("#confirmNo")
     # Log a cooked batch straight from History, with servings eaten and an extra ingredient.
     p.evaluate("""()=>{const r=db.recipes.find(r=>healthPortion(r,'servings',1)), b=makeCookingBatch(r);
         b.id=uuid();b.finished=true;b.finishedAt='2099-01-01T00:00:00.000Z';db.completedBatches.push(b);window.cookedBatch=b;
@@ -92,7 +114,7 @@ with sync_playwright() as pw:
     if os.environ.get("SHOT"): p.screenshot(path=os.environ["SHOT"] + "-log.png")
     p.click("#healthOpen"); p.click("#healthCancel")
     ok(p.evaluate("n=>db.healthLog.length===n+1 && db.healthLog.at(-1).how.includes(extra.name) && !cookedBatch.ingredients.some(i=>i.amount===20&&i.productId===extra.id&&!i.plannedAmount)", logged), "entry saved with extra; cooked batch unchanged")
-    p.wait_for_function("n=>document.querySelector('#historyDialog [data-tab=health]').textContent.includes('('+n+')')", arg=logged + 1)
+    p.wait_for_function("n=>document.querySelector('#historyDialog [data-tab=health]').textContent.includes('('+n+')')", arg=p.evaluate("db.healthLog.filter(e=>!e.undoes).length"))
     ok(p.evaluate("[...document.querySelectorAll('#historyDialog .log-card button')].every(b=>b.offsetHeight>=44) && document.querySelector('#historyDialog').scrollWidth<=390"), "History count refreshes; 44px targets, no sideways scroll")
     if os.environ.get("SHOT"): p.screenshot(path=os.environ["SHOT"] + "-history.png")
     p.locator("#historyDialog [data-log-health]").first.click(); p.click("#healthAddExtra"); p.locator("[data-select]").first.click(); p.click("[data-remove-extra='0']")

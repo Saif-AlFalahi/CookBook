@@ -35,7 +35,7 @@ Devices pick the change up within ~60 s of opening the app. Every write is a new
 ## Data model additions (2026-12-03)
 Recipes have optional `dish` (a browse tile), `style` (type within the dish), `archived`, `dupOf`. Cooking finished with Done goes to `db.completedBatches` with `rating`, `texture[]`, `note`. Saving a recipe adds an automatic `history` entry (`auto:true`). See the recipe-craft skill for how to use the cook log.
 
-Products have an optional `fiber` (g per `basis`, 2026-12-30). It is not one of the four required `nutrients`: a product without it stays complete, and `calc()` lists it in `fiberMissing`. The Apple Health Shortcut payload includes `fiber`. Deleting a recipe leaves its cook log; `recipes:` tombstones never expire.
+Products have an optional `fiber` (g per `basis`, 2026-12-30). It is not one of the four required `nutrients`: a product without it stays complete, and `calc()` lists it in `fiberMissing`. The Apple Health Shortcut payload includes `fiber` and `date` (local time). Remove from Health appends a `healthLog` entry with minus values and `undoes` = the original's `at`; History hides it and marks the original. Deleting a recipe leaves its cook log; `recipes:` tombstones never expire.
 
 ## Not available to a cloud session
 SSH to the VPS (backup/restore/rollback/token rotation/`ctl.py import`) — ask the user to run those; commands are in `server/README.md`.
