@@ -76,6 +76,14 @@ with sync_playwright() as pw:
     p.wait_for_selector("#historyDialog .toast")
     ok(p.evaluate("""()=>{const [{at:a,...first},{at:b,...second}]=db.healthLog.slice(-2);
         return b>a && JSON.stringify(first)===JSON.stringify(second)}"""), "Repeat keeps portion and macros with a new timestamp")
+    # Repeating an entry from before fiber existed fills fiber in, in the Shortcut and in the new entry.
+    p.evaluate("""()=>{const r=db.recipes.find(r=>healthPortion(r,'servings',1));r.ingredients.forEach(i=>getProduct(i.productId).fiber=4);
+        const {fiber,...old}=healthPayload(healthPortion(r,'servings',1));window.wantFiber=fiber;
+        db.healthLog.push({at:new Date().toISOString(),recipeId:r.id,...old,how:'servings 1'});showHistory('health')}""")
+    p.click("[data-repeat='0']"); p.wait_for_selector("#historyDialog .toast")
+    ok(p.evaluate("""()=>{const sent=JSON.parse(new URL(document.querySelector('[data-repeat]').href).searchParams.get('text')).fiber;
+        return wantFiber>0 && Math.abs(sent-wantFiber)<=.1 && db.healthLog.at(-1).fiber===sent && !('fiber' in db.healthLog.at(-2))}"""), "Repeat of a pre-fiber entry sends and saves fiber")
+    p.evaluate("db.healthLog.splice(-2);showHistory('health')")
     # Remove from Health: cancel does nothing; confirm sends minus values on the meal's date and survives a merge.
     n = p.evaluate("window.beforeUndo=clone(db);db.healthLog.length")
     cards = p.locator("[data-unlog]").count()

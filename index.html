@@ -1349,6 +1349,19 @@ function recordHealth(recipeId,portion,how,repeat=false,undoes){
   return false;
 }
 const healthRemoval=e=>({name:'Remove: '+e.name,...Object.fromEntries([...nutrients,'fiber'].map(n=>[n,0-(e[n]??0)]))});
+// Repeat of an entry logged before fiber existed: take fiber per kcal from the cook or recipe whose macros fit the entry best.
+// shortcut: extras and wrap bread are not separated out, so their fiber is approximate; use ids saved in the entry if that matters.
+function withFiber(e){
+  if(Number.isFinite(e.fiber))return e;
+  let best=null;
+  for(const source of [...db.completedBatches,...db.recipes].filter(r=>(r.recipeId||r.id)===e.recipeId)){
+    const total=calc(source), scale=e.kcal/total.kcal;
+    if(total.missing.length||!Number.isFinite(scale))continue;
+    const gap=nutrients.reduce((sum,n)=>sum+Math.abs(total[n]*scale-e[n]),0);
+    if(!best||gap<best.gap)best={gap,fiber:Math.round(total.fiber*scale*10)/10};
+  }
+  return best?{...e,fiber:best.fiber}:e;
+}
 // Entries logged before fiber existed have none; the Shortcut needs a number. date is local time, so a removal can land on the meal's own day.
 function healthShortcutURL(portion,at=new Date()) {
   const date=new Date(at-at.getTimezoneOffset()*60000).toISOString().slice(0,16).replace('T',' ');
@@ -1674,7 +1687,7 @@ function showHistory(tab){
   const cooked=(db.completedBatches||[]).slice().sort((a,b)=>{const x=a.finishedAt||a.startedAt||'',y=b.finishedAt||b.startedAt||'';return y<x?-1:1;});
   const list=tab==='health'
     ? health.map((e,i)=>'<article class="log-card"><button type="button" class="log-open" data-open="'+esc(e.recipeId||'')+'"><h3>'+esc(e.name)+'</h3>'+icon('back')+'</button><p class="small muted">'+esc(logDate(e.at)+(e.how?' · '+e.how:''))+'</p>'+logMacros(e)+(removed.has(e.at)?'<p class="small muted" style="margin-top:10px">Removal sent '+esc(logDate(removed.get(e.at)))+'</p>':'')
-      +'<div class="log-actions"><a class="btn" data-repeat="'+i+'" href="'+esc(healthShortcutURL(healthPayload(e)))+'">Repeat</a><button type="button" class="btn'+(removed.has(e.at)?'':' danger')+'" data-unlog="'+i+'">'+(removed.has(e.at)?'Send removal again':'Remove from Health')+'</button></div></article>').join('')||'<p class="small muted">Nothing logged yet. When you tap Open Shortcut in Log to Apple Health, it is listed here. The app cannot confirm Health accepted it.</p>'
+      +'<div class="log-actions"><a class="btn" data-repeat="'+i+'" href="'+esc(healthShortcutURL(withFiber(e)))+'">Repeat</a><button type="button" class="btn'+(removed.has(e.at)?'':' danger')+'" data-unlog="'+i+'">'+(removed.has(e.at)?'Send removal again':'Remove from Health')+'</button></div></article>').join('')||'<p class="small muted">Nothing logged yet. When you tap Open Shortcut in Log to Apple Health, it is listed here. The app cannot confirm Health accepted it.</p>'
     : cooked.map(b=>cookCard(b,true)).join('')||'<p class="small muted">No finished cooks yet. Tap Done when a cooking session ends.</p>';
   const tabButton=(id,label,count)=>'<button type="button" role="tab" aria-selected="'+(tab===id)+'" class="'+(tab===id?'active':'')+'" data-tab="'+id+'">'+label+' ('+count+')</button>';
   d.innerHTML=dialogHead('History','historyDialog')+'<div class="dialog-body"><div class="segmented" role="tablist">'+tabButton('health','Apple Health',health.length)+tabButton('cooked','Cooked',cooked.length)+'</div><div role="tabpanel">'+list+'</div></div>';
@@ -1694,7 +1707,7 @@ function showHistory(tab){
     setTimeout(()=>notice.remove(),3200);
   },0);
   d.querySelectorAll('[data-repeat]').forEach(a=>a.onclick=()=>{
-    const e=health[Number(a.dataset.repeat)];
+    const e=withFiber(health[Number(a.dataset.repeat)]);
     a.href=healthShortcutURL(e);
     refresh(recordHealth(e.recipeId,e,e.how,true)?'Repeat logged. Review in Shortcuts.':'Could not save the repeat to History.');
   });
