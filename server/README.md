@@ -26,6 +26,9 @@ sudo -u lbl env LBL_DATA=/var/lib/littlebylittle python3 /opt/littlebylittle/rep
 ```
 Prints a new token once and stores only its SHA-256. The old token stops working immediately. Paste the new one into Settings > Sync on each device.
 
+## Label scanning key
+Label scanning needs a Claude API key: `ssh -t root@HOST runuser -u lbl -- env LBL_DATA=/var/lib/littlebylittle python3 /opt/littlebylittle/repo/server/ctl.py scan-key` (typed hidden, no restart needed).
+
 ## Deploy
 Merging to `main` is enough: `lbl-deploy.timer` runs `/usr/local/sbin/lbl-deploy` every minute (fetch, hard reset to `origin/main`, restart the API if `server/` changed). The deploy script is a root-owned copy, so a push cannot change what root runs; re-run `setup.sh` after changing it.
 
@@ -47,6 +50,7 @@ python3 ctl.py rollback 42      # makes version 42's content live as a new versi
 
 ## Tests
 - `python server/tests/test_api.py`: auth, 409 conflict, 50-version history, backup/restore/rollback, rate limit.
+- `python server/tests/scan_ui.py`: ingredients page and label scanning with a faked answer.
 - `python server/tests/e2e.py`: two isolated browser contexts (Playwright): propagation in ~60 s, offline edits on both sides, same-record clash, delete stays deleted, wrong token, 16px/44px sizes. Uses a temp DB. Set `CHROME=<path>` if Playwright's own browser is not installed.
 - `sh server/tests/smoke.sh https://HOST [TOKEN]`: read-only checks on the deployed site (wrong token rejected, DB/.git/server files return 404).
 

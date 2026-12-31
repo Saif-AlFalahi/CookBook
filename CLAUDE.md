@@ -20,7 +20,7 @@ For improving, scaling, substituting or suggesting recipes, use the `recipe-craf
 ## Changing the app (index.html)
 - Keep every existing feature, the look, iPhone rules (inputs >= 16px, tap targets >= 44px, no `alert()`/`confirm()`; use the in-page dialogs and `toast`).
 - Sync hooks: `persist()` calls `syncTrack()` (stamps `updatedAt`, records deletions as tombstones) and `syncSchedule()`. Any new code that changes `db` must go through `persist()`. Records are merged per id (cooking items by `recipeId`), newest `updatedAt` wins.
-- Run: `python server/tests/test_api.py` (API) and `CHROME=<chrome path if needed> python server/tests/e2e.py` (two browser contexts; needs `pip install playwright`). Both use temp DBs.
+- Run: `python server/tests/test_api.py` (API) and `CHROME=<chrome path if needed> python server/tests/e2e.py` (two browser contexts; needs `pip install playwright`), plus `flow.py` and `scan_ui.py` the same way. Both use temp DBs.
 
 ## Changing live data from a session (recipes, products, cooking)
 Needs env vars `LBL_URL=https://89-117-49-67.sslip.io` and `LBL_TOKEN` (set as a secret in the session environment; never print or commit it).
@@ -38,6 +38,8 @@ Recipes have optional `dish` (a browse tile), `style` (type within the dish), `a
 Cooking batches (and their cook-log copies) have an optional `containerWeight` (g, 2026-12-31). Sessions untouched for 2 days are listed on the home screen (`renderStaleCooks`).
 
 Products have an optional `fiber` (g per `basis`, 2026-12-30). It is not one of the four required `nutrients`: a product without it stays complete, and `calc()` lists it in `fiberMissing`. The Apple Health Shortcut payload includes `fiber` and `date` (local time). Remove from Health appends a `healthLog` entry with minus values and `undoes` = the original's `at`; History hides it and marks the original. Deleting a recipe leaves its cook log; `recipes:` tombstones never expire.
+
+Label scanning (2026-12-31): `POST /api/scan-label` (`server/scan.py`) sends up to 3 JPEGs to Claude twice and compares the reads; anything they disagree on comes back blank with both readings. Never fill such a gap with a guess. The key is `/var/lib/littlebylittle/anthropic.key`, set by the user with `ctl.py scan-key`; never print or commit it. In the app: `pickPhoto` > `scanPhoto` > `readLabel` > `fillLabel`.
 
 ## Not available to a cloud session
 SSH to the VPS (backup/restore/rollback/token rotation/`ctl.py import`) — ask the user to run those; commands are in `server/README.md`.

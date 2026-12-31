@@ -3,6 +3,8 @@
 import hashlib, hmac, json, os, sqlite3, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import scan
+
 DATA = os.environ.get("LBL_DATA", "/var/lib/littlebylittle")
 PORT = int(os.environ.get("LBL_PORT", "8787"))
 MAX_BODY = 20 * 1024 * 1024
@@ -84,6 +86,19 @@ class H(BaseHTTPRequestHandler):
     def read_state(self, c=None):
         r = c.execute("SELECT version, updated_at, db FROM notebook WHERE id=1").fetchone()
         return {"db": None, "version": 0, "updatedAt": None} if not r else {"db": json.loads(r[2]), "version": r[0], "updatedAt": r[1]}
+
+    def do_POST(self):
+        if self.path.split("?")[0] != "/api/scan-label":
+            return self.send(404, {"error": "not found"})
+        if not self.authed():
+            return
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > MAX_BODY:
+            return self.send(413 if n else 400, {"error": "bad body size"})
+        try: images = json.loads(self.rfile.read(n))["images"]
+        except Exception: return self.send(400, {"error": "expected {images:[base64 jpeg]}"})
+        try: return self.send(200, scan.scan(images))
+        except scan.ScanError as e: return self.send(e.code, {"error": str(e)})
 
     def do_PUT(self):
         if self.path.split("?")[0] != "/api/notebook":

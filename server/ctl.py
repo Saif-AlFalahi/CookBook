@@ -83,6 +83,18 @@ def token():
     print(t)  # shown once; only the hash is stored
 
 
+def scan_key():
+    """Store the Claude API key for label scanning. Typed hidden, so it stays out of shell history."""
+    import getpass
+    k = getpass.getpass("Paste the Claude API key (hidden), then Enter: ").strip()
+    assert k.startswith("sk-ant-") and k.isascii() and not any(c.isspace() for c in k), "that does not look like a Claude API key; nothing saved"
+    p = os.path.join(DATA, "anthropic.key")
+    with os.fdopen(os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: f.write(k + "\n")
+    os.chmod(p, 0o600)
+    if ROOT: shutil.chown(p, "lbl", "lbl")
+    print("Saved. Label scanning is on.")
+
+
 if __name__ == "__main__":
     cmd, arg = (sys.argv + [None, None])[1:3]
-    {"token": token, "backup": backup, "restore": lambda: restore(arg), "history": history, "rollback": lambda: rollback(int(arg)), "import": lambda: import_(arg)}[cmd]()
+    {"token": token, "backup": backup, "restore": lambda: restore(arg), "history": history, "rollback": lambda: rollback(int(arg)), "scan-key": scan_key, "import": lambda: import_(arg)}[cmd]()
