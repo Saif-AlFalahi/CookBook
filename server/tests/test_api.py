@@ -43,48 +43,41 @@ class T(unittest.TestCase):
         run("rollback", "50"); s = call("GET", "/api/notebook")[1]; self.assertEqual((s["version"], s["db"]["recipes"][0]["n"]), (56, 50))
 
     def test_35_scan_label(self):
-        import scan; from unittest import mock
+        import scan, label; from unittest import mock
         jpg = __import__("base64").b64encode(b"\xff\xd8\xff\xe0fake").decode()
-        col = lambda amount=100, unit="g", prepared=False, kj=1590, **k: {"heading": "", "amount": amount, "unit": unit, "prepared": prepared, "kj": kj,
-                                                                       "kcal": 380, "protein": 12, "carbs": 65, "fat": 8, "fiber": None, **k}
-        read = lambda *c, **k: {"name": None, "columns": list(c), "less_than": [], "unreadable": [], **k}
         post = lambda images=[jpg], tok=TOK: call("POST", "/api/scan-label", {"images": images}, tok)
         self.assertEqual(post(tok=None)[0], 401)
         self.assertEqual((post(["bm90IGpwZWc="])[0], post([])[0], post([jpg] * 4)[0]), (400, 400, 400))
-        self.assertEqual(post()[0], 503)  # no key yet
-        # Real HTTP to a fake Claude: request shape, one retry on overload, a clear error for a bad key.
-        from http.server import BaseHTTPRequestHandler
-        seen, replies = [], []
-        class Fake(BaseHTTPRequestHandler):
-            def log_message(self, *a): pass
-            def do_POST(self):
-                seen.append((self.headers, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
-                code, obj = replies.pop(0) if replies else (200, {"stop_reason": "end_turn", "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": json.dumps(read(col()))}]})
-                b = json.dumps(obj).encode(); self.send_response(code); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
-        fake = ThreadingHTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=fake.serve_forever, daemon=True).start()
-        with open(os.path.join(D, "anthropic.key"), "w") as f: f.write("sk-ant-test\n")
-        with mock.patch.object(scan, "API", "http://127.0.0.1:%d" % fake.server_port), mock.patch.object(scan.time, "sleep"):
-            s, r = post(); self.assertEqual((s, r["basis"], r["unit"], r["values"], r["missing"], r["conflicts"], r["warnings"]),
-                                            (200, 100, "g", {"kcal": 380, "protein": 12, "carbs": 65, "fat": 8}, ["fiber"], {}, []))
-            self.assertEqual((len(seen), seen[0][0]["x-api-key"], seen[0][1]["messages"][0]["content"][0]["source"]["data"]), (2, "sk-ant-test", jpg))
-            replies[:] = [(529, {})]; self.assertEqual(post()[0], 200)
-            replies[:] = [(401, {}), (401, {})]; s, r = post(); self.assertEqual(s, 503); self.assertNotIn("sk-ant", json.dumps(r))
-            replies[:] = [(200, {"stop_reason": "refusal", "content": []})] * 4; self.assertEqual(post()[0], 502)
-        # Comparing the two reads.
-        m = scan.merge(read(col(fat=8)), read(col(fat=3)))
-        self.assertEqual((m["conflicts"], "fat" in m["values"]), ({"fat": [8, 3]}, False))
-        m = scan.merge(read(col(33, kcal=120, kj=None, protein=24, carbs=2, fat=2), col(kcal=364, kj=None, protein=73, carbs=6, fat=6)), read(col(kcal=364, kj=None, protein=73, carbs=6, fat=6)))
-        self.assertEqual((m["basis"], m["values"]["protein"]), (100, 73))  # per 100 g wins over the scoop
-        def warns(*c, **k): r = read(*c, **k); return " ".join(scan.merge(r, r)["warnings"])
-        self.assertIn("does not add up", warns(col(fat=18))); self.assertIn("kJ", warns(col(kj=900)))
+        with mock.patch.object(scan, "PYTHON", "/nope"): self.assertEqual(post()[0], 503)  # reader not installed
+        # A two-column table as the text reader returns it: (text, x, y), tilted like a hand-held photo.
+        def photo(*words): return [[t, .99, [[x, y + x * .05], [x + 12 * len(t), y + (x + 12 * len(t)) * .05], [x + 12 * len(t), y + 20 + (x + 12 * len(t)) * .05], [x, y + 20 + x * .05]]] for t, x, y in words]
+        def rows(fat="8.0 g", **k): return photo(("Serving size: 30 g", 0, 0), ("per serving", 300, 30), ("per 100 g", 520, 30), ("Energy", 0, 60), ("477 kJ/114 kcal", 300, 60), ("1590 kJ/380 kcal", 520, 60),
+            ("Fat", 0, 90), ("2.4 g", 300, 90), (fat, 520, 90), ("of which saturates", 0, 120), ("0.4 g", 300, 120), ("1,2 g", 520, 120), ("Carbohydrate", 0, 150), ("19.5 g", 300, 150), ("65 g", 520, 150),
+            ("of which sugars", 0, 180), ("1 g", 300, 180), ("3 g", 520, 180), ("Fibre", 0, 210), ("<0.5 g", 300, 210), ("1,5g", 520, 210), ("Protein (N x 6.25)", 0, 240), ("3.6 g", 300, 240), ("12g", 520, 240), ("Salt", 0, 270), ("0.1g", 520, 270))
+        found = lambda a, b, code=None: mock.patch.object(scan, "ocr", lambda images: {"barcode": code, "reads": [[a], [b]]})
+        full = {"kcal": 380, "protein": 12, "carbs": 65, "fat": 8, "fiber": 1.5}
+        with found(rows(), rows()): s, r = post(); self.assertEqual((s, r["basis"], r["unit"], r["values"], r["conflicts"], r["verified"], r["source"]), (200, 100, "g", full, {}, True, "label"))
+        with found(rows(), rows(fat="80 g")): r = post()[1]; self.assertEqual((r["values"], r["verified"]), (full, True))  # the energy settles 8 or 80
+        with found(rows(), rows(fat="8.5 g")): r = post()[1]; self.assertEqual((r["conflicts"], "fat" in r["values"], r["verified"]), ({"fat": [8, 8.5]}, False, False))  # it cannot settle 8 or 8.5
+        with found(rows(), []): r = post()[1]; self.assertEqual((r["basis"], r["values"], "basis" in r["once"]), (100, full, True))
+        both80 = rows(fat="80 g")
+        with found(both80, both80): r = post()[1]; self.assertFalse(r["verified"]); self.assertIn("does not add up", " ".join(r["warnings"]))
+        self.assertIsNone(label.table(photo(("Calories", 0, 0), ("200", 200, 0), ("Fat", 0, 40), ("3.18", 200, 40), ("Carbs", 0, 80), ("5g", 200, 80), ("Protein", 0, 120), ("9g", 200, 120)))["columns"][0]["fat"])  # "3.1g" misread
+        # Barcode: a stand-in when there is no table, a tie-breaker when there is one, never an override.
+        db = {"name": "Oats", "unit": "g", "values": {**full, "fat": 8.5}}
+        with mock.patch.object(scan, "lookup", lambda c: db):
+            with found([], [], "123"): r = post()[1]; self.assertEqual((r["source"], r["name"], r["verified"], r["values"]), ("database", "Oats", False, db["values"]))
+            with found(rows(), rows(fat="8.5 g"), "123"): self.assertEqual(post()[1]["values"]["fat"], 8.5)
+            with found(rows(), rows(), "123"): self.assertEqual(post()[1]["values"]["fat"], 8)
+        with mock.patch.object(scan, "lookup", lambda c: None), found([], [], "123"): self.assertIn("not in the free database", post()[1]["error"])
+        with found([], []): self.assertEqual(post()[0], 422)
+        # Checks on one label.
+        col = lambda amount=100, unit="g", kj=1590, **k: {"amount": amount, "unit": unit, "kj": kj, "kcal": 380, "protein": 12, "carbs": 65, "fat": 8, "fiber": None, **k}
+        def warns(*c, **k): r = {"columns": list(c), "less_than": [], "unreadable": [], **k}; return " ".join(scan.merge(r, r)["warnings"])
+        self.assertIn("kJ", warns(col(kj=900)))
         self.assertIn("30 g column: protein", warns(col(), col(30, kcal=114, kj=477, protein=8, carbs=19.5, fat=2.4)))
         self.assertEqual(warns(col(), col(30, kcal=114, kj=477, protein=3.6, carbs=19.5, fat=2.4)), "")
-        self.assertIn("less than", warns(col(fiber=0.5), less_than=["fiber"]))
-        self.assertIn("no weight", warns(col(None, "none")))
-        r = read(col(protein=None), unreadable=["protein"]); self.assertEqual(scan.merge(r, r)["conflicts"], {"protein": [None, None]})
-        r = read(col(kcal=None)); self.assertEqual(scan.merge(r, r)["values"]["kcal"], 380)
-        for bad in ((read(), read()), (read(col(30)), read(col(80)))):
-            with self.assertRaises(scan.ScanError): scan.merge(*bad)
+        self.assertIn("less than", warns(col(fiber=0.5), less_than=["fiber"])); self.assertIn("No weight", warns(col(None, "none")))
 
     def test_4_rate_limit_last(self):
         codes = [call("GET", "/api/notebook", tok="x")[0] for _ in range(12)]

@@ -26,8 +26,8 @@ sudo -u lbl env LBL_DATA=/var/lib/littlebylittle python3 /opt/littlebylittle/rep
 ```
 Prints a new token once and stores only its SHA-256. The old token stops working immediately. Paste the new one into Settings > Sync on each device.
 
-## Label scanning key
-Label scanning needs a Claude API key: `ssh -t root@HOST runuser -u lbl -- env LBL_DATA=/var/lib/littlebylittle python3 /opt/littlebylittle/repo/server/ctl.py scan-key` (typed hidden, no restart needed).
+## Label scanning
+Free and on this server: `ocr.py` runs in its own venv `/opt/littlebylittle/ocr`, created by `setup.sh`. After changing `ocr-requirements.txt`: `/opt/littlebylittle/ocr/bin/pip install --only-binary :all: -r /opt/littlebylittle/repo/server/ocr-requirements.txt`. Photos are not stored or sent anywhere; only a barcode number goes to Open Food Facts.
 
 ## Deploy
 Merging to `main` is enough: `lbl-deploy.timer` runs `/usr/local/sbin/lbl-deploy` every minute (fetch, hard reset to `origin/main`, restart the API if `server/` changed). The deploy script is a root-owned copy, so a push cannot change what root runs; re-run `setup.sh` after changing it.

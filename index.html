@@ -1132,7 +1132,7 @@ function renderProductList(){
   const ps=db.products.filter(p=>p.name.toLowerCase().includes(productQuery.toLowerCase())&&productFilters[productFilter][1](p)).sort((a,b)=>(productFilter==='all'?0:used(b)-used(a))||a.name.localeCompare(b.name));
   $('#productList').innerHTML=(productFilter==='estimate'?'<p class="small muted">Most cooked first. Scan the packaged ones; plain foods such as eggs or onions have no label and are fine as estimates.</p>':'')+ps.map(p=>'<div class="scan-row"><button class="product-row" data-product="'+esc(p.id)+'"><span><strong dir="auto">'+esc(p.name)+'</strong><small>'+(complete(p)?fmt(p.kcal)+' kcal · '+fmt(p.protein,1)+' g protein per '+p.basis+' '+p.unit:'Enter nutrition per '+p.basis+' '+p.unit)+(notEntered(p).length?'<br>Not entered: '+notEntered(p).map(n=>nutrientNames[n]).join(', '):'')+(productFilter!=='all'&&used(p)?'<br>In '+used(p)+' cook'+(used(p)>1?'s':''):'')+'</small></span><span class="chip">'+(complete(p)?p.status==='verified'?'Label confirmed':'Estimated':'Needs label')+'</span></button><button type="button" class="icon-btn" data-scan-product="'+esc(p.id)+'" aria-label="Scan the label of '+esc(p.name)+'">'+icon('camera')+'</button></div>').join('')||'<div class="empty"><p>'+(productFilter==='missing'?'Nothing is missing.':'No matching products.')+'</p></div>';$('#productList').querySelectorAll('[data-scan-product]').forEach(b=>b.onclick=()=>pickPhoto(document.body,true,file=>{openProduct(b.dataset.scanProduct);scanPhoto(file);}));$('#productList').querySelectorAll('[data-product]').forEach(b=>b.onclick=()=>openProduct(b.dataset.product));}
 let selectAfterCreate=false;
-// Label scanning. The server reads the photo twice and leaves out anything the reads disagree on; saving is the user's check against the photo.
+// Label scanning. The server reads the photo twice with a free text reader (server/ocr.py) and leaves out what it cannot confirm; saving is the user's check against the photo.
 let scanState={photos:[],busy:false,run:0};
 function resetScan(){
   scanState.photos.forEach(p=>URL.revokeObjectURL(p.url));
@@ -1148,12 +1148,12 @@ function pickPhoto(host,camera,done){
   input.onchange=()=>{const file=input.files[0];input.remove();if(file)done(file);};
   host.append(input);input.click();
 }
-// Largest size the model reads in full (2576 px, about 3.7 MP). Going through <img> also applies the photo's rotation.
+// The label reader works at 2000 px, so more would only slow the upload. Going through <img> also applies the photo's rotation.
 async function shrinkPhoto(file){
   const url=URL.createObjectURL(file), img=new Image();
   img.src=url;
   try{await img.decode();}catch{URL.revokeObjectURL(url);throw Error('This photo could not be opened.');}
-  const w=img.naturalWidth,h=img.naturalHeight,scale=Math.min(1,2576/Math.max(w,h),Math.sqrt(3.7e6/(w*h)));
+  const w=img.naturalWidth,h=img.naturalHeight,scale=Math.min(1,2000/Math.max(w,h));
   const canvas=document.createElement('canvas');canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
   return {url,data:canvas.toDataURL('image/jpeg',.88).split(',')[1]};
@@ -1166,7 +1166,7 @@ function drawScan(message='',retry=false){
     +(busy?'':'<div class="actions" style="margin:12px 0">'
       +(retry?'<button type="button" class="btn primary" id="scanRetry">Try again</button>':'')
       +(photos.length<3?'<button type="button" class="btn '+(some?'':'primary')+'" id="scanCamera">'+icon('camera')+(some?'Add photo':'Scan label')+'</button><button type="button" class="btn" id="scanLibrary">Choose photo</button>':'')
-      +(some?'<button type="button" class="btn" id="scanClear">Start over</button>':'')+'</div>');
+      +(some?'<button type="button" class="btn" id="scanClear">Start over</button>':'')+'</div>')+(some||busy?'':'<p class="small muted">Fill the frame with the nutrition table, straight on. A barcode in the photo helps too.</p>');
   box.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>b.classList.toggle('big'));
   const on=(id,fn)=>{if($(id))$(id).onclick=fn;};
   on('#scanCamera',()=>pickPhoto($('#productDialog'),true,scanPhoto));
@@ -1202,11 +1202,12 @@ async function readLabel(){
 function fillLabel(label){
   clearScanHints();
   const p=productDraft, old={fiber:p.fiber,basis:p.basis,unit:p.unit};
+  const fromDb=label.source==='database';
   if(label.name&&!$('#pName').value.trim())$('#pName').value=label.name;
   $('#pBasis').value=label.basis??'';
   if(label.unit)$('#pUnit').value=label.unit;
   let check=label.basis==null?1:0;
-  if(check)scanHint($('#pBasis'),'No weight on the label. Enter it.',true);
+  if(check)scanHint($('#pBasis'),'Not found. Enter the g or ml these values are for.',true);
   for(const n of [...nutrients,'fiber']){
     const input=$('#p_'+n), clash=label.conflicts[n];
     input.value=label.values[n]??'';
@@ -1215,18 +1216,22 @@ function fillLabel(label){
       const seen=clash.filter(x=>x!=null);
       scanHint(input,seen.length?'Unclear: read as '+clash.map(x=>x??'nothing').join(' and ')+'. Type what the label says.':'Could not be read. Type what the label says.',true);
     }else if(label.values[n]==null){
-      if(n!=='fiber'){check++;scanHint(input,'Not found in the photo.',true);}
+      if(n!=='fiber'){check++;scanHint(input,'Not found. Type it from the label.',true);}
       else if(Number.isFinite(old.fiber)&&label.basis&&label.unit===old.unit){
         input.value=Math.round(old.fiber*label.basis/old.basis*100)/100;
         scanHint(input,'Not on the label. Kept your earlier value.',false);
       }else scanHint(input,'Not on the label.',false);
     }
   }
-  $('#pVerified').checked=true;
-  const stamp='Label scanned '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'.';
+  for(const n of label.once){check++;scanHint($(n==='basis'?'#pBasis':'#p_'+n),'Only one of the two reads saw this. Check it.',true);}
+  $('#pVerified').checked=!fromDb;
+  const stamp=(fromDb?'From Open Food Facts ':'Label scanned ')+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'.';
   const note=$('#pNote').value;if(!note.startsWith(stamp))$('#pNote').value=stamp+(note?' Before: '+note:'');
-  $('#productSave').textContent='Matches the label, save';
-  drawScan((check?'<div class="warning"><strong>'+check+' value'+(check>1?'s need':' needs')+' you.</strong> Everything else was read the same way twice.</div>':'<p class="small"><strong>Both reads agree.</strong> Compare the numbers below with the photo, then save.</p>')
+  $('#productSave').textContent=fromDb?'Save as estimate':'Matches the label, save';
+  drawScan((fromDb?'<div class="warning"><strong>Found by barcode, not read from the label.</strong> Shoppers typed these values into Open Food Facts and some are out of date. Add a photo of the nutrition table to replace them.</div>'
+    :check?'<div class="warning"><strong>'+check+' value'+(check>1?'s need':' needs')+' you.</strong> '+(label.verified?'The rest was checked: the calories add up.':'Compare the rest with the photo too, or add a closer photo.')+'</div>'
+    :label.verified?'<p class="small"><strong>Read twice, and the calories add up.</strong> Take a last look at the photo, then save.</p>'
+    :'<div class="warning"><strong>Not confirmed.</strong> Compare every number with the photo before saving.</div>')
     +label.warnings.map(w=>'<div class="warning">'+esc(w)+'</div>').join(''));
 }
 function openProduct(id,autoSelect=false){selectAfterCreate=autoSelect;productDraft=id?clone(getProduct(id)):{id:uuid(),name:'',unit:'g',basis:100,kcal:null,protein:null,carbs:null,fat:null,price:null,pack:null,status:'missing',note:''};const p=productDraft,d=$('#productDialog');const used=db.recipes.filter(r=>r.ingredients.some(i=>i.productId===p.id)).length;d.innerHTML=dialogHead(id?'Edit product label':'New product','productDialog')+'<form id="productForm"><div class="dialog-body"><h2>'+ (id?'Make the numbers yours.':'Add to your pantry.')+'</h2><p class="small muted" style="margin-top:10px">'+(used?'Used in '+used+' recipes. Saving updates their calculated macros.':'Enter all four nutrition values from the packaging.')+'</p><div id="scanBox" aria-live="polite"></div><div class="fields"><div class="field full"><label for="pName">Product & flavour</label><input id="pName" required value="'+esc(p.name)+'" placeholder="e.g. Meliha mozzarella"></div><div class="field"><label for="pBasis">Label values per</label><input id="pBasis" required type="number" enterkeyhint="done" min="0.001" step="any" value="'+p.basis+'"></div><div class="field"><label for="pUnit">Label unit</label><select id="pUnit"><option value="g" '+(p.unit==='g'?'selected':'')+'>grams (g)</option><option value="ml" '+(p.unit==='ml'?'selected':'')+'>millilitres (ml)</option></select></div>'+nutrients.map((n,i)=>'<div class="field"><label for="p_'+n+'">'+['Energy, kcal','Protein, g','Carbohydrates, g','Fat, g'][i]+'</label><input id="p_'+n+'" type="number" enterkeyhint="done" min="0" step="any" value="'+(p[n]??'')+'" placeholder="Not entered"></div>').join('')+'<div class="field"><label for="p_fiber">Fiber, g (optional)</label><input id="p_fiber" type="number" enterkeyhint="done" min="0" step="any" value="'+(p.fiber??'')+'" placeholder="Not entered"></div><div class="field"><label for="pPrice">Pack price, AED (optional)</label><input id="pPrice" type="number" enterkeyhint="done" min="0" step="any" value="'+(p.price??'')+'"></div><div class="field"><label for="pPack">Pack size, same unit (optional)</label><input id="pPack" type="number" enterkeyhint="done" min="0.001" step="any" value="'+(p.pack??'')+'"></div><div class="field full"><label for="pNote">Label notes / source</label><textarea id="pNote" style="min-height:80px" placeholder="Pack size, label date, flavour, anything to remember…">'+esc(p.note)+'</textarea></div></div><label class="switch"><input type="checkbox" id="pVerified" '+(p.status==='verified'?'checked':'')+'>I checked all four values against this product label.</label><div class="warning">Leave unknown values blank. Zero means the label actually says zero. For a 30 g scoop, enter 30 above and the nutrition per scoop. Ingredient quantities stay in grams.</div></div><div class="dialog-footer"><button type="button" class="btn" id="cancelProduct">Cancel</button><button type="submit" class="btn primary" id="productSave">Save product</button></div></form>';wireClose(d);$('#cancelProduct').onclick=()=>d.close();$('#productForm').onsubmit=saveProduct;resetScan();d.onclose=resetScan;d.showModal();}
