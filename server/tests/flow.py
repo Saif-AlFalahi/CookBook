@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     p.click("#startCooking")
     p.click("[data-cook-step='0']")
     p.click("#cookDialog [data-part='1']")
-    ok(p.locator(".cook-row").count()==1 and p.locator(".cook-step span").inner_text()=="Spread topping", "Cook shows only topping ingredients and steps")
+    ok(p.locator("[data-cook-swap]").count()==1 and p.locator(".cook-step span").inner_text()=="Spread topping", "Cook shows only topping ingredients and steps")
     p.click("#cookDialog [data-part='0']")
     ok(p.evaluate("document.querySelector('[data-cook-step]').checked"), "step progress survives tab switch")
 
@@ -135,6 +135,29 @@ with sync_playwright() as pw:
           && JSON.parse(new URL(healthShortcutURL({name:'old',kcal:1,protein:0,carbs:0,fat:0})).searchParams.get('text')).fiber===0}"""), "missing fiber is named, old entries send 0")
     p.evaluate("productMode=false;openProduct(extra.id)"); p.fill("#p_fiber", "7.5"); p.click("#productForm [type=submit]")
     ok(p.evaluate("getProduct(extra.id).fiber===7.5 && validDB(db)"), "product label saves fiber")
+    # Container weight: optional, first in the ingredient list, kept in the cook log.
+    p.evaluate("()=>{db.cooking=[];persist();openCooking(db.recipes[0])}")
+    ok(p.evaluate("!!(document.querySelector('#cookContainer').compareDocumentPosition(document.querySelector('[data-cook-amount]'))&4) && !('containerWeight' in cookingBatch)"), "container field comes before the first ingredient and starts empty")
+    p.fill("#cookContainer", "412.5"); ok(p.evaluate("db.cooking[0].containerWeight===412.5 && validCooking(db)"), "container weight saved")
+    p.fill("#cookContainer", ""); ok(p.evaluate("!('containerWeight' in db.cooking[0])"), "container weight can be cleared")
+    p.fill("#cookContainer", "412.5")
+    if os.environ.get("SHOT"): p.locator("#cookContainer").scroll_into_view_if_needed(); p.screenshot(path=os.environ["SHOT"] + "-container.png")
+    p.click("#cookFinish"); p.click("#rateLater")
+    ok(p.evaluate("db.completedBatches.at(-1).containerWeight===412.5 && cookCard(db.completedBatches.at(-1)).includes('412.5 g')"), "cook log shows the container weight")
+    # Unfinished cooks: only old ones are listed; cancel keeps, discard removes, finished keeps the original day.
+    p.evaluate("""()=>{const old='2026-01-05T10:00:00.000Z';db.cooking=db.recipes.slice(0,3).map(r=>makeCookingBatch(r));persist();
+        db.cooking.slice(0,2).forEach(b=>{b.startedAt=b.updatedAt=old});sigReset();productMode=false;render()}""")
+    ok(p.locator("[data-stale-discard]").count() == 2, "only cooks untouched for 2 days are listed")
+    p.click("#staleCooks summary")
+    if os.environ.get("SHOT"): p.locator("#staleCooks").scroll_into_view_if_needed(); p.screenshot(path=os.environ["SHOT"] + "-stale.png")
+    ok(p.evaluate("[...document.querySelectorAll('#staleCooks .btn')].every(b=>b.offsetHeight>=44) && document.documentElement.scrollWidth<=390"), "unfinished cooks: 44px targets, no sideways scroll")
+    done = p.evaluate("db.completedBatches.length")
+    p.click("[data-stale-discard='0']"); p.click("#confirmNo"); ok(p.evaluate("db.cooking.length") == 3, "cancel keeps the cook")
+    p.click("[data-stale-discard='0']"); p.click("#confirmYes"); p.wait_for_function("db.cooking.length===2")
+    ok(p.evaluate("db.completedBatches.length") == done and p.evaluate("!!db.tombstones['cooking:'+db.recipes[0].id]"), "discard removes it for all devices, nothing logged")
+    p.click("[data-stale-done='0']"); p.click("#rateLater")
+    ok(p.evaluate("db.cooking.length===1 && db.completedBatches.at(-1).finishedAt==='2026-01-05T10:00:00.000Z' && !document.querySelector('#staleCooks details')"), "finished logs it on its original day")
+    p.evaluate("db.cooking=[];persist()")
     # Delete: cancel keeps it; confirm removes it for good, including a seed recipe the app would re-add on load.
     gone = "honey-kiri-stuffed-baked-oats"
     p.evaluate("id=>{const r=db.recipes.find(r=>r.id===id);db.completedBatches.push({...makeCookingBatch(r),id:uuid(),finished:true,finishedAt:'2099-01-02T00:00:00.000Z'});db.cooking=db.cooking.filter(b=>b.recipeId!==id);db.cooking.push(makeCookingBatch(r));persist();openRecipe(id)}", gone)

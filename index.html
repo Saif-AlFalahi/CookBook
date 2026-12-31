@@ -619,9 +619,9 @@ function inCollection(recipe) {
 function renderNav(){$('#nav').innerHTML=[['lunch','Lunch'],['sweets','Healthy Sweets'],['favorites','Favorites'],['oats','Oats'],['sauces','Low Cal Sauces']].map(([c,n])=>'<button class="nav-item '+(category===c&&!productMode?'active ':'')+(c==='favorites'?'fav-nav':'')+'" data-category="'+c+'" '+(category===c&&!productMode?'aria-current="page"':'')+'>'+(c==='favorites'?'<span class="fav-circle">'+icon('heart')+'</span>':icon(c==='sweets'?'creami':c))+'<span>'+n+'</span></button>').join('');$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>setCategory(b.dataset.category));}
 const descriptions={lunch:['Made for your lunch break.','Juicy meals, easier prep, and something good to look forward to.'],sweets:['Healthy Sweets','CREAMi pints, cold desserts, drinks and baked recipes.'],oats:['Good mornings start here.','Layered jars, creamy toppings, and breakfast just how you like it.'],sauces:['Low Cal Sauces','Sauces and dressings for wraps, bowls and meals.'],favorites:['The ones worth repeating.','Your best recipes, always one tap away.']};
 function render(){renderNav();if(productMode){renderProducts();return;}const [title,desc]=descriptions[category];const count=db.recipes.filter(inCollection).length;
-$('#main').innerHTML='<section class="hero"><div><div class="eyebrow hero-tag">A small change. A better recipe.</div><h1>'+title+'</h1><p>'+desc+'</p></div><div class="stamp stamp-dupe"><strong>'+count+'</strong><span>recipes</span></div></section><div class="note-strip tip-strip">'+icon('leaf')+'<div><strong>Your recipes, a little better each time.</strong><br>Adjust an ingredient, leave a note, save your next version.</div></div><div class="toolbar"><div class="searchbox">'+icon('search')+'<input id="search" enterkeyhint="search" aria-label="Search recipes" placeholder="Find your next favourite…" value="'+esc(query)+'"></div><button class="btn primary" id="newRecipe">'+icon('plus')+'<span>New</span></button></div><div class="filter" id="filters"></div><div class="section-head"><h2>'+({lunch:'The lunch collection',sweets:'Sweet recipes',oats:'Your breakfast jars',sauces:'Sauce recipes',favorites:'Your favourites'}[category])+'</h2><span class="small muted" id="resultCount"></span></div><div id="dishBar"></div><div class="grid" id="cards"></div>';
+$('#main').innerHTML='<section class="hero"><div><div class="eyebrow hero-tag">A small change. A better recipe.</div><h1>'+title+'</h1><p>'+desc+'</p></div><div class="stamp stamp-dupe"><strong>'+count+'</strong><span>recipes</span></div></section><div class="note-strip tip-strip">'+icon('leaf')+'<div><strong>Your recipes, a little better each time.</strong><br>Adjust an ingredient, leave a note, save your next version.</div></div><div id="staleCooks"></div><div class="toolbar"><div class="searchbox">'+icon('search')+'<input id="search" enterkeyhint="search" aria-label="Search recipes" placeholder="Find your next favourite…" value="'+esc(query)+'"></div><button class="btn primary" id="newRecipe">'+icon('plus')+'<span>New</span></button></div><div class="filter" id="filters"></div><div class="section-head"><h2>'+({lunch:'The lunch collection',sweets:'Sweet recipes',oats:'Your breakfast jars',sauces:'Sauce recipes',favorites:'Your favourites'}[category])+'</h2><span class="small muted" id="resultCount"></span></div><div id="dishBar"></div><div class="grid" id="cards"></div>';
 let fs=[['all','All recipes'],['updated','My adjustments'],['archived','Archived'],['ready','Labels complete']];if(category==='oats')fs=[['all','All oats'],['latest','Lighter bases'],['legacy','Original versions'],['updated','My adjustments'],['archived','Archived']];if(category==='sweets')fs=[['all','All sweets'],['creami','CREAMi'],['bakes','Bakes'],['drinks','Drinks'],['updated','My adjustments'],['archived','Archived']];
-$('#filters').innerHTML=fs.map(([k,n])=>'<button class="pill '+(filter===k?'active':'')+'" data-filter="'+k+'">'+n+'</button>').join('');$('#filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render();});$('#search').oninput=e=>{query=e.target.value;renderCards();};$('#newRecipe').onclick=()=>openRecipe();renderCards();}
+$('#filters').innerHTML=fs.map(([k,n])=>'<button class="pill '+(filter===k?'active':'')+'" data-filter="'+k+'">'+n+'</button>').join('');$('#filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render();});$('#search').oninput=e=>{query=e.target.value;renderCards();};$('#newRecipe').onclick=()=>openRecipe();renderStaleCooks();renderCards();}
 function renderCards(){const base=db.recipes.filter(r=>inCollection(r)&&(filter==='archived'?r.archived:!r.archived));const gmap=new Map();for(const r of base){const k=dishOf(r);if(!gmap.has(k))gmap.set(k,[]);gmap.get(k).push(r);}const order=DISHES.map(x=>x[0]);const groups=[...gmap.entries()].sort((a,b)=>(order.indexOf(a[0])<0?99:order.indexOf(a[0]))-(order.indexOf(b[0])<0?99:order.indexOf(b[0])));if(dishSel&&!gmap.has(dishSel))dishSel=null;if(!dishSel&&!query.trim()&&groups.length>=2&&filter==='all'){renderDishTiles(groups);return;}
   if(dishSel){const styles=[...new Set((gmap.get(dishSel)||[]).map(r=>r.style).filter(Boolean))];$('#dishBar').innerHTML='<div class="dish-head"><button class="link" id="dishBack">← All dishes</button><h3>'+esc(dishLabel(dishSel))+'</h3><p class="small muted">'+esc((DISHES.find(x=>x[0]===dishSel)||[0,0,''])[2]||'')+'</p>'+(styles.length>1?'<div class="filter" id="styleChips"><button class="pill '+(!styleSel?'active':'')+'" data-style="">All types</button>'+styles.map(t=>'<button class="pill '+(styleSel===t?'active':'')+'" data-style="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div>':'')+'</div>';$('#dishBack').onclick=()=>{dishSel=null;styleSel=null;renderCards();};$('#dishBar').querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>{styleSel=b.dataset.style||null;renderCards();});}else $('#dishBar').innerHTML='';
   let list=base.filter(r=>(!dishSel||dishOf(r)===dishSel)&&(!styleSel||r.style===styleSel)&&r.title.toLowerCase().includes(query.toLowerCase()));list=list.filter(r=>filter==='all'||filter==='updated'&&(r.history.length||r.custom)||filter==='ready'&&!calc(r).missing.length||filter==='latest'&&r.source==='oats'||filter==='legacy'&&r.legacy||filter==='creami'&&r.category==='creami'||filter==='bakes'&&r.category==='bakes'||filter==='drinks'&&r.category==='drinks'||filter==='archived');list.sort((a,b)=>Number(b.custom||b.history.length>0)-Number(a.custom||a.history.length>0)||Number(a.legacy)-Number(b.legacy));$('#resultCount').textContent=list.length+' recipes';$('#cards').innerHTML=list.length?list.map(r=>{const c=calc(r),book=c.missing.length?r.bookMacros:null, reef=defaultWrapNutrition(r),m=reef||book||c,div=(reef||book)?1:r.servings;return '<article class="card"><button class="heart '+(r.favorite?'on':'')+'" data-fav="'+esc(r.id)+'" aria-label="'+(r.favorite?'Remove from':'Add to')+' favorites: '+esc(r.title)+'" aria-pressed="'+!!r.favorite+'">'+icon('heart')+'</button><button class="card-open" data-open="'+esc(r.id)+'"><div class="art '+r.category+'">'+recipeArt(r)+'</div><div class="card-body"><div class="eyebrow">'+esc(r.style||(r.legacy?'Original oats':r.source==='oats'?'Lighter layered oats':r.kind||r.category+' collection'))+'</div><h3>'+esc(r.title)+'</h3>'+(db.recipes.some(x=>x.id===r.dupOf)?'<span class="chip">Possible duplicate</span> ':'')+(reef||book||!c.missing.length||hasProteinDensity(c)?'<div class="macro-inline"><span><b>'+fmt(m.kcal/div)+'</b> kcal</span><span><b>'+fmt(m.protein/div,1)+' g</b> protein</span></div>':'<span class="chip">Add labels to calculate</span>')+'</div><div class="card-footer"><span>'+r.servings+' '+(r.category==='oats'?'jars':'servings')+' · '+(reef?'Sombrero + '+defaultWrapFillingGrams+' g filling':book?'Book estimate':c.missing.length?(hasProteinDensity(c)?'Partial nutrition':c.missing.length+' labels missing'):c.estimated?'Estimated labels':'Label calculation')+'</span><span>'+esc(cookedBadge(r.id))+'</span></div></button></article>';}).join(''):'<div class="empty">'+icon('heart')+'<h2>'+(category==='favorites'?'Your favourites live here.':'Nothing here just yet.')+'</h2><p>'+(category==='favorites'?'Tap the heart on any recipe to keep it close.':'Try another search or add your own recipe.')+'</p></div>';$('#cards').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openRecipe(b.dataset.open));$('#cards').querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{const r=db.recipes.find(x=>x.id===b.dataset.fav);r.favorite=!r.favorite;persist();if(category==='favorites')render();else renderCards();});}
@@ -927,6 +927,7 @@ function cookCard(batch,withTitle){
   return '<article class="log-card">'
     +(withTitle?'<button type="button" class="log-open" data-open="'+esc(batch.recipeId)+'"><h3>'+esc(batch.title)+'</h3>'+icon('back')+'</button><p class="small muted">'+esc(date)+' · made '+servings+'</p>':'<h3>'+esc(date)+'</h3><p class="small muted">Made '+servings+'</p>')
     +(total.missing.length?'':logMacros(Object.fromEntries([...nutrients,'fiber'].map(n=>[n,total[n]/batch.servings])))+'<p class="small muted">Per serving</p>')
+    +(batch.containerWeight>0?'<p class="small">Container: <strong>'+fmt(batch.containerWeight,1)+' g</strong>. Subtract it from the total weight.</p>':'')
     +(tags?'<div class="log-tags">'+tags+'</div>':'')+(batch.note?'<p class="log-note">'+esc(batch.note)+'</p>':'')
     +'<div class="log-actions"><button type="button" class="btn" data-rate="'+i+'">'+(batch.rating?'Edit rating':'Rate')+'</button><button type="button" class="btn soft" data-log-health="'+i+'">'+icon('heart')+'Log to Health</button></div></article>';
 }
@@ -937,7 +938,7 @@ function bindCookCards(root){
   });
 }
 function cookLogHTML(id){const l=batchHistory(id);return '<h3 class="log-title">Cook log <span>'+l.length+'</span></h3>'+(l.map(b=>cookCard(b)).join('')||'<p class="small muted">Nothing yet. Tap Cook, then Done.</p>');}
-function openDoneDialog(batch,editing=false){const recipe=db.recipes.find(r=>r.id===batch.recipeId);const d=$('#doneDialog');let rating=editing?batch.rating||0:0;const tex=new Set(editing?batch.texture:[]);
+function openDoneDialog(batch,editing=false,finishedAt=null){const recipe=db.recipes.find(r=>r.id===batch.recipeId);const d=$('#doneDialog');let rating=editing?batch.rating||0:0;const tex=new Set(editing?batch.texture:[]);
   const cand=recipe?{...recipe,servings:batch.servings,ingredients:batch.ingredients.map(({productId,amount,group})=>({productId,amount,group:group||''}))}:null;
   const changes=!editing&&recipe?changeLines(recipe,cand).filter(x=>x!=='Method changed'):[];
   d.innerHTML=dialogHead(editing?'Edit cook log':'Done cooking','doneDialog')+'<div class="dialog-body"><h2>How did it turn out?</h2><p class="small muted" style="margin:10px 0">Saved to this recipe\'s cook log. All optional.</p><div class="star-row" id="doneStars">'+[1,2,3,4,5].map(n=>'<button class="star-btn" data-star="'+n+'" aria-label="'+n+' star'+(n>1?'s':'')+'" aria-pressed="false">★</button>').join('')+'</div><div class="tex-row" id="doneTex">'+TEXTURES.map(t=>'<button class="pill tex-chip" data-tex="'+t+'" aria-pressed="false">'+t+'</button>').join('')+'</div><label for="doneNote" style="margin-top:12px">Note for next time</label><textarea id="doneNote" rows="3" placeholder="What to change next time"></textarea>'+(changes.length?'<label class="switch" style="margin-top:12px"><input type="checkbox" id="doneKeep" checked><span>Keep my changes for next time<br><span class="small muted">'+esc(changes.slice(0,4).join('; '))+'</span></span></label>':'')+'</div><div class="dialog-footer"><button class="btn" id="doneBack">Back</button>'+(!editing?'<button class="btn" id="rateLater">Rate later</button>':'')+'<button class="btn primary" id="doneSave">Save to cook log</button></div>';
@@ -954,7 +955,7 @@ function openDoneDialog(batch,editing=false){const recipe=db.recipes.find(r=>r.i
   }else $('#rateLater').onclick=()=>{rating=0;$('#doneSave').click();};
   $('#doneSave').onclick=()=>{
     const log=clone(batch);
-    if(!editing){delete log.updatedAt;log.id=uuid();log.finished=true;log.finishedAt=new Date().toISOString();}
+    if(!editing){delete log.updatedAt;log.id=uuid();log.finished=true;log.finishedAt=finishedAt||new Date().toISOString();}
     log.rating=rating;log.texture=[...tex];log.note=$('#doneNote').value.trim();
     if(editing){
       const i=db.completedBatches.indexOf(batch);
@@ -1569,6 +1570,7 @@ function renderCooking() {
       ${twoMilkSelector(batch,'cooking')}
       <section class="cook-section">
         <h3>Ingredients</h3>
+        <div class="cook-row"><span></span><label class="product-pick" for="cookContainer">Container weight (optional)<small>Weigh it empty. Subtract this from the total weight when you split servings.</small></label><div class="cook-amount"><input id="cookContainer" type="number" enterkeyhint="done" min="0" step="any" inputmode="decimal" value="${esc(batch.containerWeight ?? '')}" ${disabled}><span>g</span></div></div>
         ${rows || '<p class="small muted">Add the ingredients you used.</p>'}
         ${batch.finished?'':'<button class="btn" id="cookAdd">Add ingredient</button>'}
         ${batch.nutritionNote?'<label class="cook-step"><input class="cook-check" type="checkbox" id="cookSeasonings" '+(!batch.needsReview?'checked':'')+' '+disabled+'><span>I checked and entered the seasonings I used.</span></label>':''}
@@ -1621,6 +1623,11 @@ function renderCooking() {
     persistCooking();
   };
   $('#cookServings').onblur = event => event.target.value = batch.servings;
+  $('#cookContainer').oninput = event => {
+    const value = event.target.valueAsNumber;
+    if (value > 0) batch.containerWeight = value; else delete batch.containerWeight;
+    persistCooking();
+  };
   if ($('#cookAdd')) $('#cookAdd').onclick = () => openPicker(-1, batch);
   if ($('#cookSeasonings')) $('#cookSeasonings').onchange = event => {
     batch.needsReview = !event.target.checked;
@@ -1659,7 +1666,31 @@ function renderCooking() {
   renderCookingProgress();
 }
 
+// Cooking sessions untouched for 2 days: ask whether they were finished or should go.
+function renderStaleCooks() {
+  const box = $('#staleCooks');
+  if (!box) return;
+  const list = db.cooking.filter(b => !b.finished && Date.now() - new Date(b.updatedAt || b.startedAt) > 2 * 864e5);
+  const open = !!box.querySelector('details[open]');
+  box.innerHTML = list.length ? '<details'+(open?' open':'')+'><summary>'+list.length+' unfinished cook'+(list.length>1?'s':'')+': finished or discard?</summary>'
+    + list.map((b,i) => '<article class="log-card"><h3>'+esc(b.title)+'</h3><p class="small muted">Started '+esc(logDate(b.startedAt))+' · '+b.steps.filter(s=>s.checked).length+' of '+b.steps.length+' steps ticked</p>'
+      + '<div class="log-actions"><button type="button" class="btn" data-stale-open="'+i+'">Continue</button><button type="button" class="btn soft" data-stale-done="'+i+'">Finished</button><button type="button" class="btn danger" data-stale-discard="'+i+'">Discard</button></div></article>').join('') + '</details>' : '';
+  box.querySelectorAll('[data-stale-open]').forEach(b => b.onclick = () => openCooking({...db.recipes.find(r => r.id === list[b.dataset.staleOpen].recipeId)}));
+  // Logged on the day it was started, not today.
+  box.querySelectorAll('[data-stale-done]').forEach(b => b.onclick = () => { const batch = list[b.dataset.staleDone]; openDoneDialog(batch, false, batch.startedAt); });
+  box.querySelectorAll('[data-stale-discard]').forEach(b => b.onclick = async () => {
+    const batch = list[b.dataset.staleDiscard];
+    if (!await ask('Discard this cook?', batch.title+': this cooking session is removed and not added to your cook log. The recipe stays.', 'Discard')) return;
+    const before = db.cooking;
+    db.cooking = db.cooking.filter(x => x.recipeId !== batch.recipeId);
+    if (!persist()) { db.cooking = before; return toast('Could not save on this device.'); }
+    renderStaleCooks();
+    toast('Cook discarded.');
+  });
+}
+
 $('#cookDialog').addEventListener('close', () => {
+  renderStaleCooks();
   if ($('#recipeDialog').open) renderRecipe();
 });
 
